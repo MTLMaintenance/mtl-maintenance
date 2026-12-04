@@ -373,8 +373,8 @@ export function renderCustomFields() {
 function collectCustomFields(existingMachine, customFieldsTemp) {
   const result = { ...(existingMachine?.custom_fields || {}), ...(customFieldsTemp || {}) };
   const rows = document.querySelectorAll('#custom-fields-list .custom-field-edit-row');
-  if (rows.length) {
-    // Rows represent the complete set currently shown in the editor.
+  if (document.getElementById('equip-modal')?.classList.contains('open')) {
+    // Rows represent the complete set, including when the user removed every row.
     Object.keys(result).forEach(k => delete result[k]);
     rows.forEach(row => {
       const key = row.querySelector('.custom-field-name')?.value.trim();
@@ -383,6 +383,78 @@ function collectCustomFields(existingMachine, customFieldsTemp) {
     });
   }
   return result;
+}
+
+// One editor is used for both creating equipment and changing an existing machine.
+function prepareEquipmentEditor(machine = null) {
+  const modal = document.getElementById('equip-modal');
+  if (!modal) return;
+  const set = (id, value) => {
+    const input = document.getElementById(id);
+    if (input) input.value = value ?? '';
+  };
+  set('e-id', machine?.id || '');
+  set('e-name', machine?.name || '');
+  set('e-type', machine?.type || '');
+  set('e-manufacturer', machine?.manufacturer || '');
+  set('e-serial', machine?.serial || '');
+  set('e-hours', machine?.hours ?? 0);
+  set('e-op', machine?.op || '');
+  set('e-notes', machine?.notes || '');
+  set('e-budget-monthly', machine?.monthly_budget ?? 0);
+  set('e-budget-yearly', machine?.yearly_budget ?? 0);
+  const status = document.getElementById('e-status');
+  if (status) {
+    const value = machine?.status || 'Operational';
+    if (!Array.from(status.options).some(opt => opt.value === value)) {
+      const opt = document.createElement('option');
+      opt.value = value;
+      opt.textContent = value;
+      status.appendChild(opt);
+    }
+    status.value = value;
+  }
+  const group = document.getElementById('e-group');
+  if (group) group.value = machine?.group_tag || 'outside';
+
+  // Use a copy so Cancel never changes the equipment's stored photo array.
+  if (window.pendingPhotos) {
+    window.pendingPhotos.equip = Array.isArray(machine?.photos) ? [...machine.photos] : [];
+    window.refreshPhotoGrid?.('equip');
+  }
+  if (window.customFieldsTemp) Object.keys(window.customFieldsTemp).forEach(k => delete window.customFieldsTemp[k]);
+  const customList = document.getElementById('custom-fields-list');
+  if (customList) {
+    customList.innerHTML = '';
+    Object.entries(machine?.custom_fields || {}).forEach(([k, v]) => addCustomField(k, v));
+  }
+  const title = document.getElementById('equip-modal-title');
+  if (title) title.textContent = machine ? 'Equipment Settings' : 'Add Equipment';
+  const saveBtn = document.getElementById('equip-save-btn');
+  if (saveBtn) saveBtn.textContent = machine ? 'Save Changes' : 'Add Equipment';
+  const deleteBtn = document.getElementById('equip-delete-btn');
+  if (deleteBtn) deleteBtn.style.display = machine ? 'inline-flex' : 'none';
+  ['details-eq', 'custom-eq', 'assign-eq'].forEach((id, index) => {
+    const section = document.getElementById(id);
+    if (section) section.style.display = index === 0 ? 'block' : 'none';
+  });
+  modal.querySelectorAll('.tab-bar .tab').forEach((btn, idx) => btn.classList.toggle('active', idx === 0));
+  window.openModal('equip-modal');
+}
+export function openAddEquipment() { prepareEquipmentEditor(); }
+export function openEquipmentSettings(equipId) {
+  const machine = window.state?.equipment?.find(e => String(e.id) === String(equipId));
+  if (!machine) { window.showToast?.('Equipment not found'); return; }
+  prepareEquipmentEditor(machine);
+}
+export async function deleteEquipmentFromSettings() {
+  const id = document.getElementById('e-id')?.value;
+  if (!id) return;
+  const deleted = await deleteEquip(id);
+  if (deleted) {
+    window.closeModal('equip-modal');
+    window.showPanel('equipment');
+  }
 }
 
 export async function saveEquipment(state, currentUser, pendingPhotos, customFieldsTemp) {
@@ -394,10 +466,11 @@ export async function saveEquipment(state, currentUser, pendingPhotos, customFie
   if(!name) return window.showToast('Please enter a name');
 
   // 2. Find existing data to prevent wiping out Zerk maps
-  const existingMachine = window.state.equipment.find(x => x.id === existingId);
+  const existingMachine = window.state.equipment.find(x => String(x.id) === String(existingId));
   const machineId = existingId || uid(); // Use old ID or make new one
 
   const record = {
+    ...(existingMachine || {}), // Preserve grease maps, metadata, and fields not edited here.
     id: machineId, 
     name: name,
     type:         document.getElementById('e-type').value,
@@ -407,12 +480,12 @@ export async function saveEquipment(state, currentUser, pendingPhotos, customFie
     status:       document.getElementById('e-status').value,
     op:           document.getElementById('e-op').value,
     notes:        document.getElementById('e-notes').value,
-    group_tag:    document.getElementById('e-group')?.value || 'outside',
+    group_tag:    document.getElementById('e-group')?.value || existingMachine?.group_tag || 'outside',
     monthly_budget: parseFloat(document.getElementById('e-budget-monthly')?.value) || 0,
     yearly_budget:  parseFloat(document.getElementById('e-budget-yearly')?.value) || 0,
-    photos:         pendingPhotos.equip.slice(),
+    photos:         Array.isArray(pendingPhotos?.equip) ? [...pendingPhotos.equip] : [...(existingMachine?.photos || [])],
     custom_fields:  collectCustomFields(existingMachine, customFieldsTemp), 
-    health_score:   100,
+    health_score:   existingMachine?.health_score ?? 100,
     // THE VITAL FIX: Carry over existing grease map data
     zerk_photos: existingMachine?.zerk_photos || [],
     zerk_names:  existingMachine?.zerk_names || [],
@@ -431,7 +504,12 @@ export async function saveEquipment(state, currentUser, pendingPhotos, customFie
     else window.state.equipment.push(record);
     
     // Log Audit
-    await logAuditAction(existingId ? "Updated Machine" : "Added Machine", `Machine: "${name}"`, currentUser);
+    try {
+      await logAuditAction(existingId ? "Updated Machine" : "Added Machine", `Machine: "${name}"`, currentUser);
+    } catch (auditError) {
+      // A failed audit log should not misreport a successfully saved machine.
+      console.warn("Equipment saved, but audit logging failed", auditError);
+    }
 
     // Cleanup
     window.pendingPhotos.equip = [];
@@ -442,6 +520,9 @@ export async function saveEquipment(state, currentUser, pendingPhotos, customFie
     window.closeModal('equip-modal');
     if (window.renderEquipmentTable) window.renderEquipmentTable();
     if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
+    if (existingId && String(window._currentDetailEquipId) === String(machineId)) {
+      window.renderPerfectCard?.(machineId);
+    }
     
     window.showToast("Saved to Cloud ✓");
     return { success: true };
