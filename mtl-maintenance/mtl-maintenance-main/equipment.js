@@ -367,7 +367,7 @@ export function renderCustomFields() {
   const machine = (window.state.equipment || []).find(e => e.id === existingId);
   const fields = machine?.custom_fields || window.customFieldsTemp || {};
   list.innerHTML = '';
-  Object.entries(fields).forEach(([key, value]) => addCustomField(key, value));
+  Object.entries(fields).filter(([key]) => key.toLowerCase() !== 'model').forEach(([key, value]) => addCustomField(key, value));
 }
 
 function collectCustomFields(existingMachine, customFieldsTemp) {
@@ -385,6 +385,35 @@ function collectCustomFields(existingMachine, customFieldsTemp) {
   return result;
 }
 
+// The dropdown is optional: never open browser autofill or show saved values
+// until the user explicitly opens the arrow beside an equipment field.
+function populateEquipmentHistoryPickers() {
+  const equipment = window.state?.equipment || [];
+  const fields = {
+    'e-type': e => e.type,
+    'e-manufacturer': e => e.manufacturer,
+    'e-model': e => e.custom_fields?.Model ?? e.custom_fields?.model ?? e.model,
+    'e-op': e => e.op
+  };
+  document.querySelectorAll('#equip-modal .equip-history-picker').forEach(picker => {
+    const getValue = fields[picker.dataset.target];
+    if (!getValue) return;
+    const values = [...new Set(equipment.map(getValue).map(v => String(v ?? '').trim()).filter(Boolean))]
+      .sort((a, b) => a.localeCompare(b));
+    picker.replaceChildren(new Option('▾', ''));
+    values.forEach(v => picker.add(new Option(v, v)));
+    picker.value = '';
+    picker.onchange = () => {
+      const input = document.getElementById(picker.dataset.target);
+      if (input && picker.value) {
+        input.value = picker.value;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      picker.value = '';
+    };
+  });
+}
+
 // One editor is used for both creating equipment and changing an existing machine.
 function prepareEquipmentEditor(machine = null) {
   const modal = document.getElementById('equip-modal');
@@ -398,11 +427,10 @@ function prepareEquipmentEditor(machine = null) {
   set('e-type', machine?.type || '');
   set('e-manufacturer', machine?.manufacturer || '');
   set('e-serial', machine?.serial || '');
+  set('e-model', machine?.custom_fields?.Model ?? machine?.custom_fields?.model ?? machine?.model ?? '');
   set('e-hours', machine?.hours ?? 0);
   set('e-op', machine?.op || '');
   set('e-notes', machine?.notes || '');
-  set('e-budget-monthly', machine?.monthly_budget ?? 0);
-  set('e-budget-yearly', machine?.yearly_budget ?? 0);
   const status = document.getElementById('e-status');
   if (status) {
     const value = machine?.status || 'Operational';
@@ -426,8 +454,9 @@ function prepareEquipmentEditor(machine = null) {
   const customList = document.getElementById('custom-fields-list');
   if (customList) {
     customList.innerHTML = '';
-    Object.entries(machine?.custom_fields || {}).forEach(([k, v]) => addCustomField(k, v));
+    Object.entries(machine?.custom_fields || {}).filter(([k]) => k.toLowerCase() !== 'model').forEach(([k, v]) => addCustomField(k, v));
   }
+  populateEquipmentHistoryPickers();
   const title = document.getElementById('equip-modal-title');
   if (title) title.textContent = machine ? 'Equipment Settings' : 'Add Equipment';
   const saveBtn = document.getElementById('equip-save-btn');
@@ -481,8 +510,6 @@ export async function saveEquipment(state, currentUser, pendingPhotos, customFie
     op:           document.getElementById('e-op').value,
     notes:        document.getElementById('e-notes').value,
     group_tag:    document.getElementById('e-group')?.value || existingMachine?.group_tag || 'outside',
-    monthly_budget: parseFloat(document.getElementById('e-budget-monthly')?.value) || 0,
-    yearly_budget:  parseFloat(document.getElementById('e-budget-yearly')?.value) || 0,
     photos:         Array.isArray(pendingPhotos?.equip) ? [...pendingPhotos.equip] : [...(existingMachine?.photos || [])],
     custom_fields:  collectCustomFields(existingMachine, customFieldsTemp), 
     health_score:   existingMachine?.health_score ?? 100,
@@ -491,6 +518,15 @@ export async function saveEquipment(state, currentUser, pendingPhotos, customFie
     zerk_names:  existingMachine?.zerk_names || [],
     zerk_points: existingMachine?.zerk_points || []  
   };
+
+  // Store Model through the existing custom_fields column; no new DB column is needed.
+  // Keep existing budget data in storage (via the record spread above), but no
+  // longer expose or overwrite it from the editor.
+  for (const key of Object.keys(record.custom_fields)) {
+    if (key.toLowerCase() === 'model') delete record.custom_fields[key];
+  }
+  const model = document.getElementById('e-model')?.value.trim();
+  if (model) record.custom_fields.Model = model;
 
   try {
     console.log("🚀 Syncing machine to Supabase...");
