@@ -3357,12 +3357,64 @@ html {
 .mechanic-quick-actions {display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:768px) {.mechanic-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.mechanic-summary-grid>div:last-child {grid-column:1/-1}.mechanic-open-jobs button {flex-direction:column;align-items:flex-start}}
 
-/* Equipment editor: explicit past-value dropdown, without autofill popovers. */
-#equip-modal .equip-previous-wrap { display:flex; align-items:stretch; gap:6px; min-width:0; }
-#equip-modal .equip-previous-wrap > input { flex:1 1 auto; min-width:0; }
-#equip-modal .equip-history-picker { width:43px; min-width:43px; flex:0 0 43px; padding:0 5px; cursor:pointer; text-align:center; }
-#equip-modal .equip-history-picker:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
-
-/* Equipment editor: optional history selectors on every primary value field. */
-#equip-modal .equip-previous-wrap > textarea { flex: 1 1 auto; min-width: 0; }
-#equip-modal .equip-previous-wrap > select.equip-history-picker { align-self: stretch; }
+/* Equipment Settings: integrated, optional previous-value picker.
+   The input stays editable; the native select occupies only the arrow region. */
+#equip-modal .equip-previous-wrap {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+#equip-modal .equip-previous-wrap > input,
+#equip-modal .equip-previous-wrap > textarea {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding-right: 42px !important;
+}
+#equip-modal .equip-previous-wrap::after {
+  content: "";
+  position: absolute;
+  right: 15px;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid #475569;
+  border-bottom: 2px solid #475569;
+  transform: translateY(-65%) rotate(45deg);
+  pointer-events: none;
+}
+#equip-modal .equip-previous-wrap > .equip-history-picker {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 36px;
+  height: 100%;
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0 !important;
+  border-left: 1px solid #e2e8f0 !important;
+  border-radius: 0 7px 7px 0;
+  background: transparent !important;
+  color: transparent !important;
+  font-size: 0;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+#equip-modal .equip-previous-wrap > .equip-history-picker:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: -2px;
+}
+#equip-modal .equip-previous-wrap > .equip-history-picker option {
+  color: #111827;
+  background: #fff;
+  font-size: 14px;
+}
+#equip-modal .equip-previous-wrap:focus-within > input,
+#equip-modal .equip-previous-wrap:focus-within > textarea {
+  border-color: #2563eb;
+}
