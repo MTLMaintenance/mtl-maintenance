@@ -1,5 +1,5 @@
-// Mechanic-friendly inventory movements; uses a DB RPC for atomic stock/history updates.
-import { showToast } from './utils.js';
+// Stock adjustments use an atomic database operation; no movement history is required.
+import { showToast, sortByName } from './utils.js';
 
 const $ = id => document.getElementById(id);
 const html = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -10,11 +10,11 @@ export function openPartMovement(type = 'out') {
   $('part-movement-mode').value = mode;
   $('part-movement-title').textContent = mode === 'in' ? 'Receive Parts' : 'Take Parts';
   $('part-movement-submit').textContent = mode === 'in' ? 'Receive Stock' : 'Take From Stock';
-  const parts = window.state?.parts || [];
+  const parts = sortByName(window.state?.parts || []);
   $('part-movement-part').innerHTML = '<option value="">Select a part...</option>' + parts.map(p => `<option value="${html(p.id)}">${html(p.name)}${p.num ? ' — '+html(p.num) : ''} (${Number(p.qty)||0} in stock)</option>`).join('');
   $('part-movement-qty').value = '1';
-  $('part-movement-equipment').innerHTML = '<option value="">Not assigned</option>' + (window.state?.equipment || []).map(e => `<option value="${html(e.id)}">${html(e.name)}</option>`).join('');
-  $('part-movement-task').innerHTML = '<option value="">Not assigned</option>' + (window.state?.tasks || []).filter(t => !['completed','closed','cancelled'].includes(String(t.status||'').toLowerCase())).map(t => `<option value="${html(t.id)}">${html(t.title||t.name||'Work Order')} (${html(String(t.id))})</option>`).join('');
+  $('part-movement-equipment').innerHTML = '<option value="">Not assigned</option>' + sortByName(window.state?.equipment || []).map(e => `<option value="${html(e.id)}">${html(e.name)}</option>`).join('');
+  $('part-movement-task').innerHTML = '<option value="">Not assigned</option>' + sortByName((window.state?.tasks || []).filter(t => !['completed','closed','cancelled'].includes(String(t.status||'').toLowerCase())), t => t.title || t.name || 'Work Order').map(t => `<option value="${html(t.id)}">${html(t.title||t.name||'Work Order')} (${html(String(t.id))})</option>`).join('');
   $('part-movement-equipment').value = '';
   $('part-movement-task').value = '';
   $('part-movement-notes').value = '';
@@ -60,27 +60,8 @@ export async function submitPartMovement(event) {
     window.refreshDashboard?.();
     $('part-movement-dialog').style.display = 'none';
     showToast(mode === 'in' ? 'Stock received ✓' : 'Parts taken ✓');
-    if ($('parts-history-view')?.style.display !== 'none') await loadPartMovementHistory();
   } catch (error) {
     console.error('Stock movement failed', error);
     errorEl.textContent = error.message || 'Unable to update stock.';
   } finally { working = false; $('part-movement-submit').disabled = false; }
-}
-export async function loadPartMovementHistory() {
-  const body = $('parts-history-body');
-  if (!body) return;
-  body.innerHTML = '<tr><td colspan="7">Loading...</td></tr>';
-  const { data, error } = await window._mpdb.from('mtl_part_movements').select('*').order('created_at',{ascending:false}).limit(150);
-  if (error) { body.innerHTML = `<tr><td colspan="7">Unable to load history: ${html(error.message)}</td></tr>`; return; }
-  const history = data || [];
-  const partMap = new Map((window.state?.parts || []).map(p => [String(p.id),p.name]));
-  const equipMap = new Map((window.state?.equipment || []).map(e => [String(e.id),e.name]));
-  body.innerHTML = history.map(h => `<tr><td>${html(new Date(h.created_at).toLocaleString())}</td><td>${html(partMap.get(String(h.part_id)) || h.part_name || 'Unknown')}</td><td>${h.direction==='in'?'Received':'Taken'}</td><td>${html(h.quantity)}</td><td>${html(h.actor)}</td><td>${html(equipMap.get(String(h.equipment_id)) || h.equipment_id || '—')}</td><td>${html(h.note || '—')}</td></tr>`).join('') || '<tr><td colspan="7">No inventory movements yet.</td></tr>';
-}
-export function showPartsHistory(show) {
-  $('parts-inventory-view').style.display = show ? 'none' : '';
-  $('parts-consumables-view').style.display = 'none';
-  $('parts-history-view').style.display = show ? '' : 'none';
-  document.querySelectorAll('#parts-subtab-bar .tab').forEach(btn => btn.classList.toggle('active', btn.id === (show ? 'btn-parts-history' : 'btn-parts-inv')));
-  if (show) loadPartMovementHistory();
 }
