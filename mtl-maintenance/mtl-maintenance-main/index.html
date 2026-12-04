@@ -1887,6 +1887,26 @@
   window.customFieldsTemp = {};
   window.woPartsAdded = [];
  </script>
+  <!-- Disable browser form-history popups app-wide; keep native and app-owned menus. -->
+  <script>
+  (function () {
+    const editable = 'input:not([type="password"]):not([type="hidden"]):not([type="file"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="date"]):not([type="datetime-local"]):not([type="time"]), textarea';
+    function disableBrowserHistory(root) {
+      if (root.nodeType !== 1 && root.nodeType !== 9) return;
+      if (root.nodeType === 1 && root.matches(editable)) root.setAttribute('autocomplete', 'off');
+      root.querySelectorAll?.(editable).forEach(el => el.setAttribute('autocomplete', 'off'));
+    }
+    disableBrowserHistory(document);
+    // Many app forms are inserted only when their modal is opened.
+    const observer = new MutationObserver(records => {
+      records.forEach(record => record.addedNodes.forEach(disableBrowserHistory));
+    });
+    observer.observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('focusin', event => {
+      if (event.target.matches?.(editable)) event.target.setAttribute('autocomplete', 'off');
+    });
+  })();
+  </script>
   <!-- Scripts -->
 <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
