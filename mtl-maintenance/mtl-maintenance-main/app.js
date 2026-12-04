@@ -62,15 +62,28 @@ window.openEquipDetail = (id) => {
 window.calDayClick = calDayClick; 
 window.resetUserPassword = resetUserPassword;
 window.unlockUser = unlockUser;
+// Clear errors when changing auth screens so a registration validation
+// message cannot linger on the name list, PIN pad, or pending screen.
+function clearAuthScreenError() {
+    const errorBox = document.getElementById('auth-err');
+    if (!errorBox) return;
+    errorBox.textContent = '';
+    errorBox.style.display = 'none';
+}
 window.showLogin = () => {
+    clearAuthScreenError();
     document.getElementById('auth-screen').style.display = 'flex';
     document.getElementById('login-view').style.display = 'block';
     document.getElementById('register-view').style.display = 'none';
+    document.getElementById('pending-view').style.display = 'none';
+    document.getElementById('auth-sub').textContent = 'Sign in to your workspace';
     if (typeof backToNames === 'function') backToNames();
 };
 
 window.showRegister = () => {
+    clearAuthScreenError();
     document.getElementById('login-view').style.display = 'none';
+    document.getElementById('pending-view').style.display = 'none';
     document.getElementById('register-view').style.display = 'grid';
     document.getElementById('auth-sub').textContent = 'Request access to MTL Maintenance';
 };
