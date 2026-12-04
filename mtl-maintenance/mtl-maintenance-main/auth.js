@@ -142,6 +142,8 @@ export function updatePinDots() {
 }
 
 export function showPending() {
+    const errorBox = document.getElementById('auth-err');
+    if (errorBox) { errorBox.textContent = ''; errorBox.style.display = 'none'; }
     const namesStage = document.getElementById('login-stage-names');
     const registerView = document.getElementById('register-view');
     const pendingView = document.getElementById('pending-view');
@@ -151,6 +153,8 @@ export function showPending() {
 }
 
 export function backToNames() {
+    const errorBox = document.getElementById('auth-err');
+    if (errorBox) { errorBox.textContent = ''; errorBox.style.display = 'none'; }
     window.enteredPin = "";
     document.getElementById('login-stage-names').style.display = 'block';
     document.getElementById('login-stage-pin').style.display = 'none';
