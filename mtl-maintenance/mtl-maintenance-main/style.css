@@ -3356,3 +3356,9 @@ html {
 .mechanic-quick-dialog input[readonly] {background:#f1f5f9}
 .mechanic-quick-actions {display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 @media(max-width:768px) {.mechanic-summary-grid {grid-template-columns:repeat(2,minmax(0,1fr))}.mechanic-summary-grid>div:last-child {grid-column:1/-1}.mechanic-open-jobs button {flex-direction:column;align-items:flex-start}}
+
+/* Equipment editor: explicit past-value dropdown, without autofill popovers. */
+#equip-modal .equip-previous-wrap { display:flex; align-items:stretch; gap:6px; min-width:0; }
+#equip-modal .equip-previous-wrap > input { flex:1 1 auto; min-width:0; }
+#equip-modal .equip-history-picker { width:43px; min-width:43px; flex:0 0 43px; padding:0 5px; cursor:pointer; text-align:center; }
+#equip-modal .equip-history-picker:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
