@@ -1006,16 +1006,15 @@
     <input type="hidden" id="e-id" value="">
     <div id="details-eq">
       <div class="form-grid">
-        <div class="form-group full"><label class="form-label">Equipment Name *</label><input class="form-input" id="e-name" placeholder="e.g. Caterpillar Excavator 320"/></div>
-        <div class="form-group"><label class="form-label">Type</label><input class="form-input" id="e-type" placeholder="e.g. Excavator"/></div>
-        <div class="form-group"><label class="form-label">Manufacturer</label><input class="form-input" id="e-manufacturer" placeholder="e.g. Caterpillar, Komatsu, Deere"/></div>
-        <div class="form-group"><label class="form-label">Serial / Asset #</label><input class="form-input" id="e-serial" placeholder="SN-00123"/></div>
-        <div class="form-group"><label class="form-label">Current Hours</label><input class="form-input" id="e-hours" type="number" min="0" placeholder="0"/></div>
+        <div class="form-group full"><label class="form-label">Equipment Name *</label><input class="form-input" id="e-name" autocomplete="off" placeholder="e.g. Caterpillar Excavator 320"/></div>
+        <div class="form-group"><label class="form-label">Type</label><div class="equip-previous-wrap"><input class="form-input" id="e-type" placeholder="e.g. Excavator" autocomplete="off"/><select class="form-select equip-history-picker" data-target="e-type" aria-label="Previously used equipment types" title="Choose a previous type"><option value="">▾</option></select></div></div>
+        <div class="form-group"><label class="form-label">Manufacturer</label><div class="equip-previous-wrap"><input class="form-input" id="e-manufacturer" placeholder="e.g. Caterpillar" autocomplete="off"/><select class="form-select equip-history-picker" data-target="e-manufacturer" aria-label="Previously used manufacturers" title="Choose a previous manufacturer"><option value="">▾</option></select></div></div>
+        <div class="form-group"><label class="form-label">Serial / Asset #</label><input class="form-input" id="e-serial" placeholder="SN-00123" autocomplete="off"/></div>
+        <div class="form-group"><label class="form-label">Model</label><div class="equip-previous-wrap"><input class="form-input" id="e-model" placeholder="e.g. 320BLL" autocomplete="off"/><select class="form-select equip-history-picker" data-target="e-model" aria-label="Previously used models" title="Choose a previous model"><option value="">▾</option></select></div></div>
         <div class="form-group"><label class="form-label">Status</label><select class="form-select" id="e-status"><option>Operational</option><option>In Service</option><option>Down</option><option>Standby</option></select></div>
-        <div class="form-group"><label class="form-label">Primary Operator</label><input class="form-input" id="e-op" placeholder="Name"/></div>
-        <div class="form-group"><label class="form-label">Monthly Budget ($)</label><input class="form-input" id="e-budget-monthly" type="number" min="0" placeholder="0"/></div>
-      <div class="form-group"><label class="form-label">Yearly Budget ($)</label><input class="form-input" id="e-budget-yearly" type="number" min="0" placeholder="0"/></div>
-      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="e-notes"></textarea></div>
+        <div class="form-group"><label class="form-label">Current Hours</label><input class="form-input" id="e-hours" type="number" min="0" placeholder="0" autocomplete="off"/></div>
+        <div class="form-group"><label class="form-label">Primary Operator</label><div class="equip-previous-wrap"><input class="form-input" id="e-op" placeholder="Name" autocomplete="off"/><select class="form-select equip-history-picker" data-target="e-op" aria-label="Previously used operators" title="Choose a previous operator"><option value="">▾</option></select></div></div>
+      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="e-notes" autocomplete="off"></textarea></div>
         <div class="form-group full">
           <label class="form-label">Equipment Photo</label>
           <div class="photo-grid" id="equip-photo-grid">
