@@ -1,6 +1,6 @@
 // equipment.js - The Machine & Health Module
 import { supabase, persist } from './db.js';
-import { fmtDate, isOverdue, badge, showToast,compressImage,uid} from './utils.js';
+import { fmtDate, isOverdue, badge, showToast,compressImage,uid, compareNames} from './utils.js';
 import { openModal, } from './ui.js';
 import { renderQuickSpecs } from './views.js';
 import { buildEquipDetailHTML } from './details.js';
@@ -408,7 +408,7 @@ function populateEquipmentHistoryPickers() {
     const getValue = fields[picker.dataset.target];
     if (!getValue) return;
     const values = [...new Set(equipment.map(getValue).map(v => String(v ?? '').trim()).filter(Boolean))]
-      .sort((a, b) => a.localeCompare(b));
+      .sort(compareNames);
     picker.replaceChildren(new Option('▾', ''));
     values.forEach(v => picker.add(new Option(v, v)));
     picker.value = '';
