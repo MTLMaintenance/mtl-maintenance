@@ -3362,3 +3362,7 @@ html {
 #equip-modal .equip-previous-wrap > input { flex:1 1 auto; min-width:0; }
 #equip-modal .equip-history-picker { width:43px; min-width:43px; flex:0 0 43px; padding:0 5px; cursor:pointer; text-align:center; }
 #equip-modal .equip-history-picker:focus-visible { outline:2px solid #2563eb; outline-offset:2px; }
+
+/* Equipment editor: optional history selectors on every primary value field. */
+#equip-modal .equip-previous-wrap > textarea { flex: 1 1 auto; min-width: 0; }
+#equip-modal .equip-previous-wrap > select.equip-history-picker { align-self: stretch; }
