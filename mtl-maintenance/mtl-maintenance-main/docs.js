@@ -1,6 +1,6 @@
 // docs.js - Document & File Management
 import { supabase } from './db.js';
-import { uid, showToast, fmtDate } from './utils.js'; 
+import { uid, showToast, fmtDate, sortByName } from './utils.js'; 
 import { closeModal, openModal } from './ui.js';
 import { renderDocuments } from './views.js';
 import { extractAndCacheDocumentText } from './manual-search.js';
@@ -236,7 +236,7 @@ export function openEditDocModal(docId = null) {
   const equipSelect = document.getElementById('d-equip');
   if (equipSelect) {
       equipSelect.innerHTML = '<option value="">— None —</option>' + 
-        state.equipment.map(e => `<option value="${e.id}">${e.name}</option>`).join('');
+        sortByName(state.equipment).map(e => `<option value="${e.id}">${e.name}</option>`).join('');
   }
 
   if (docId) {
