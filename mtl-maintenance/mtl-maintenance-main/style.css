@@ -3418,3 +3418,24 @@ html {
 #equip-modal .equip-previous-wrap:focus-within > textarea {
   border-color: #2563eb;
 }
+
+
+/* Pending account approval screen: contrast in all interaction states.
+   Scoped to this one button so the other secondary buttons are unaffected. */
+#auth-screen #pending-view button.btn-secondary {
+    background: #f8fafc !important;
+    color: #0f172a !important;
+    border: 1px solid #cbd5e1 !important;
+    font-weight: 650;
+    justify-content: center;
+}
+#auth-screen #pending-view button.btn-secondary:hover,
+#auth-screen #pending-view button.btn-secondary:focus-visible {
+    background: #dbeafe !important;
+    color: #0f172a !important;
+    border-color: #60a5fa !important;
+}
+#auth-screen #pending-view button.btn-secondary:focus-visible {
+    outline: 2px solid #93c5fd;
+    outline-offset: 2px;
+}
