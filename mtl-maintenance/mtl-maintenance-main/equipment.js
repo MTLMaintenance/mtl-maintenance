@@ -352,11 +352,16 @@ export function addCustomField(key = '', value = '') {
   row.className = 'custom-field-edit-row';
   row.style.cssText = 'display:grid;grid-template-columns:1fr 1fr auto;gap:8px;margin-bottom:8px;align-items:center';
   row.innerHTML = `
-    <input class="form-input custom-field-name" placeholder="Field name" value="${String(key).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">
-    <input class="form-input custom-field-value" placeholder="Value" value="${String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">
+    <input class="form-input custom-field-name" autocomplete="off" name="equip_custom_name" placeholder="Field name" value="${String(key).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">
+    <input class="form-input custom-field-value" autocomplete="off" name="equip_custom_value" placeholder="Value" value="${String(value).replace(/&/g,'&amp;').replace(/"/g,'&quot;')}">
     <button type="button" class="btn btn-danger btn-sm" title="Remove field">✕</button>`;
   row.querySelector('button').onclick = () => row.remove();
   list.appendChild(row);
+  // Avoid Chrome/Edge history suggestions for newly inserted custom fields.
+  row.querySelectorAll('input').forEach((field, index) => {
+    field.name = `equip_custom_${Date.now()}_${Math.random().toString(36).slice(2)}_${index}`;
+    field.autocomplete = 'off';
+  });
 }
 
 export function renderCustomFields() {
@@ -390,10 +395,14 @@ function collectCustomFields(existingMachine, customFieldsTemp) {
 function populateEquipmentHistoryPickers() {
   const equipment = window.state?.equipment || [];
   const fields = {
+    'e-name': e => e.name,
     'e-type': e => e.type,
     'e-manufacturer': e => e.manufacturer,
+    'e-serial': e => e.serial,
     'e-model': e => e.custom_fields?.Model ?? e.custom_fields?.model ?? e.model,
-    'e-op': e => e.op
+    'e-hours': e => e.hours,
+    'e-op': e => e.op,
+    'e-notes': e => e.notes
   };
   document.querySelectorAll('#equip-modal .equip-history-picker').forEach(picker => {
     const getValue = fields[picker.dataset.target];
@@ -456,6 +465,14 @@ function prepareEquipmentEditor(machine = null) {
     customList.innerHTML = '';
     Object.entries(machine?.custom_fields || {}).filter(([k]) => k.toLowerCase() !== 'model').forEach(([k, v]) => addCustomField(k, v));
   }
+  // Do not let the browser show form-history suggestions on typing/focus.
+  // App-provided dropdowns above remain available only when opened by a user.
+  // Vary names per editor open to avoid saved browser entries keyed by name.
+  const fieldSession = `equip_${Date.now()}_${Math.random().toString(36).slice(2)}`;
+  modal.querySelectorAll('input:not([type="hidden"]):not([type="file"]), textarea').forEach((field, i) => {
+    field.setAttribute('autocomplete', 'off');
+    field.setAttribute('name', `${fieldSession}_${i}`);
+  });
   populateEquipmentHistoryPickers();
   const title = document.getElementById('equip-modal-title');
   if (title) title.textContent = machine ? 'Equipment Settings' : 'Add Equipment';
