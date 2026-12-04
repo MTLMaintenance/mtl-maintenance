@@ -3,6 +3,18 @@ import { supabase, createSession } from './db.js';
 import { logAuditAction } from './admin.js';
 import { applyUserPreferences } from './settings.js';
 
+// Authentication screens have their own error message element. Keep this
+// helper in this module: module-scoped functions in app.js are not visible here.
+function showErr(message) {
+  const errorBox = document.getElementById('auth-err');
+  if (!errorBox) {
+    console.error('Authentication error:', message);
+    return;
+  }
+  errorBox.textContent = String(message);
+  errorBox.style.display = 'block';
+}
+
 export const PERMISSIONS = {
   admin:   {canCreate:true,canEdit:true,canDelete:true,canViewReports:true,canManageUsers:true,canManageParts:true,canManageEquip:true,canManageSuppliers:true,canViewCosts:true,canManageTools:true},
   manager: {canCreate:true,canEdit:true,canDelete:true,canViewReports:true,canManageUsers:false,canManageParts:true,canManageEquip:true,canManageSuppliers:true,canViewCosts:true,canManageTools:true},
