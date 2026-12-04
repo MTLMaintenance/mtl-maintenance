@@ -1,3 +1,4 @@
+import { sortByName } from './utils.js';
 // suppliers.js - Vendor & Ordering Logic
 import { supabase, persist } from './db.js';
 import { uid, showToast } from './utils.js';
@@ -57,7 +58,7 @@ export function renderSuppliersTable() {
         return;
     }
 
-    container.innerHTML = state.suppliers.map(s => {
+    container.innerHTML = sortByName(state.suppliers).map(s => {
         const partsCount = (state.parts || []).filter(p => p.supplier_id === s.id).length;
         return `
         <tr id="supplier-row-${s.id}">
