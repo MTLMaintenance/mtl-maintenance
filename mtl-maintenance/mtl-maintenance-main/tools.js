@@ -1,6 +1,6 @@
 // tools.js - Tool Crib, Wishlist, and Tool Notes
 import { supabase, persist } from './db.js';
-import { uid, showToast,compressImage  } from './utils.js';
+import { uid, showToast,compressImage, sortByName } from './utils.js';
 import { openModal, closeModal } from './ui.js';
 
 // 1. Fetch all tools from the database
@@ -347,7 +347,8 @@ export function renderTools() {
         const matchesQuery = [t.tool_name,t.name,t.category,t.location].some(value => String(value || '').toLowerCase().includes(query));
         return matchesQuery && (condition === 'all' || conditionOf(t).key === condition);
     });
-    tableBody.innerHTML = inventory.length ? inventory.map(t => {
+    const ordered = sortByName(inventory, t => t.tool_name || t.name);
+    tableBody.innerHTML = ordered.length ? ordered.map(t => {
         const status = conditionOf(t);
         return `<tr id="tool-row-${htmlEscape(t.id)}" onclick="window.editTool('${htmlEscape(t.id)}')" style="cursor:pointer">
             <td data-label="Tool Name"><b>${htmlEscape(t.tool_name || t.name || 'Unnamed')}</b></td>
@@ -365,7 +366,7 @@ export function renderWishlist() {
     const pending = state.wishlist.filter(w => w.status === 'pending');
     const isManager = currentUser.role === 'admin' || currentUser.role === 'manager';
 
-    container.innerHTML = pending.map(w => `
+    container.innerHTML = sortByName(pending, w => w.tool_name || w.name).map(w => `
         <div class="card" style="border-left: 5px solid var(--warning)">
             <div style="display:flex; justify-content:space-between; align-items:flex-start">
                 <div>
@@ -394,7 +395,7 @@ export function renderDeniedList() {
     const denied = state.wishlist.filter(w => w.status === 'denied');
     const isManager = currentUser.role === 'admin' || currentUser.role === 'manager';
     
-    container.innerHTML = denied.map(w => `
+    container.innerHTML = sortByName(denied, w => w.tool_name || w.name).map(w => `
         <div class="card" style="border-left: 5px solid var(--danger); opacity: 0.9">
             <div style="display:flex; justify-content:space-between">
                 <div>
@@ -553,7 +554,8 @@ export function renderToolDeniedHistory() {
     const body = document.getElementById('denied-table-body');
     if (!body) return;
     const items = (window.state?.tools || []).filter(t => t.status === 'denied' || (t.status === 'available' && !!t.requested_by));
-    body.innerHTML = items.length ? items.map(t => `<tr>
+    const ordered = sortByName(items, t => t.tool_name || t.name);
+    body.innerHTML = ordered.length ? ordered.map(t => `<tr>
         <td data-label="Tool Name"><b>${htmlEscape(t.tool_name || t.name)}</b></td>
         <td data-label="Requested By">${htmlEscape(t.requested_by || '—')}</td>
         <td data-label="Reason / Outcome">${htmlEscape(t.status === 'denied' ? (t.denial_reason || 'Denied') : 'Purchased / received into inventory')}</td>
@@ -651,7 +653,8 @@ export function renderToolWishlist() {
     const user=window.currentUser||{};
     const manager=['admin','manager'].includes(user.role);
     const items=(window.state?.tools||[]).filter(t=>['requested','pending','ordered','approved'].includes(t.status));
-    body.innerHTML = items.length ? items.map(t=> {
+    const ordered = sortByName(items, t => t.tool_name || t.name);
+    body.innerHTML = ordered.length ? ordered.map(t => {
         const isPending=['requested','pending'].includes(t.status);
         const by=htmlEscape(t.requested_by||'—');
         const reminder=t.last_updated ? new Date(t.last_updated).toLocaleDateString() : '—';
