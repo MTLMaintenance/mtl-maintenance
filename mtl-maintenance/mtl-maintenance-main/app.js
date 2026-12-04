@@ -1,4 +1,4 @@
-import { openPartMovement, closePartMovement, updatePartMovementStock, submitPartMovement, loadPartMovementHistory, showPartsHistory } from './parts-movements.js';
+import { openPartMovement, closePartMovement, updatePartMovementStock, submitPartMovement } from './parts-movements.js';
 import { 
     currentEditingToolId, selectedLoginUser, 
     enteredPin, lastClickedDate, currentDetailId, zerkPinMode, zerkDrawingStep, currentWOTab, 
@@ -28,7 +28,7 @@ import { scanInvoiceWithAI, submitBugReport, saveGeminiKey, suggestTools, checkA
 import { uid, fmtDate, isOverdue, badge, showToast, equipName, supplierName, compressImage  } from './utils.js';
 import { supabase, persist, setSyncStatus, createSession, validateSession, destroySession,syncOfflineQueue,SUPABASE_URL, SUPABASE_KEY, } from './db.js';
 import { openModal, closeModal, showPanel, switchTab, refreshAllDropdowns, showMobileZerkCard, closeMobileZerkCard,switchDetailTab,populateSelects, switchAdminTab, adjustMobileLayout, initLazyImages,switchToolTab, switchWOTab, switchTaskTab, switchToolModalTab, switchPartsSubTab, fetchConsumables } from './ui.js';
-import {  healthColor, calcHealth, getLastService, updateEquipStatus, uploadZerkView, openEquipDetail, addObservation, toggleLockout, addQuickSpec, deleteQuickSpec, addCustomField, renderCustomFields, globalEditObs, saveObservationChange,saveEquipment, getNextDue, saveEditObservation, deleteEquip,acknowledgeObservation,openEquipQRModal,downloadEquipQR,printEquipQR,renameEquipment,editEquipStatusInline,} from './equipment.js';
+import {  healthColor, calcHealth, getLastService, updateEquipStatus, uploadZerkView, openEquipDetail, addObservation, toggleLockout, addQuickSpec, deleteQuickSpec, addCustomField, renderCustomFields, globalEditObs, saveObservationChange,saveEquipment, openEquipmentSettings, openAddEquipment, deleteEquipmentFromSettings, getNextDue, saveEditObservation, deleteEquip,acknowledgeObservation,openEquipQRModal,downloadEquipQR,printEquipQR,renameEquipment,editEquipStatusInline,} from './equipment.js';
 import { approveUser, denyUser, deleteUser, logAuditAction,  autoCleanupAuditLogs, populateAdminUserSelect,renderUsersTable, renderPermissionsMatrix,clearAuditFilters,syncAdminRoleSelects, changeUserRole, resetUserPassword, unlockUser,saveUserPerms, resetUserPerms, openUserPermissions, renderAdminPanel, renderAuditLogs, updateSymptomReviewBadge, renderSymptomReview, approveCustomSymptom, mergeCustomSymptom  } from './admin.js';
 import { deleteDoc, openDocDetail, saveDoc, openEditDocModal, handleDocUpload, renderDocsList, renderComponentDocPicker } from './docs.js';
 import { fetchTools, saveTool, deleteTool, addToolNote, deleteToolObservation, handleWishAction, editToolObservation, processReview, handleWishApproval, handleWishDenial, renderTools, renderWishlist, renderDeniedList,resetToolForm, editTool, renderToolObsList, saveWishRequest, renderToolDeniedHistory, receiveOrderedTool,deleteWishItem,openWishDetailCard,toggleToolStatus,renderToolWishlist, receiveTool, filterToolInventory, prepareNewWish, remindToolWish, reviewToolWish } from './tools.js?v=20261010-2';
@@ -110,6 +110,9 @@ window.openFaultCodeDetail = openFaultCodeDetail;
 window.openSpecModal = openSpecModal;
 window.saveNewSpec = saveNewSpec;
 window.deleteEquip = deleteEquip;
+window.openEquipmentSettings = openEquipmentSettings;
+window.openAddEquipment = openAddEquipment;
+window.deleteEquipmentFromSettings = deleteEquipmentFromSettings;
 window.acknowledgeObservation = acknowledgeObservation;
 window.openEquipQRModal = openEquipQRModal;
 window.downloadEquipQR = downloadEquipQR;
@@ -1081,15 +1084,4 @@ window.autoCreateCriticalWO = autoCreateCriticalWO;
 window.sendCriticalObsEmail = sendCriticalObsEmail;
 window.notifyManagers = notifyManagers;
 
-Object.assign(window, { openPartMovement, closePartMovement, updatePartMovementStock, submitPartMovement, loadPartMovementHistory, showPartsHistory });
-
-// Restore the regular Parts tabs when leaving Movement History.
-const originalPartsSubTab = window.switchPartsSubTab;
-if (typeof originalPartsSubTab === 'function') {
-  window.switchPartsSubTab = (...args) => {
-    const historyPanel = document.getElementById('parts-history-view');
-    if (historyPanel) historyPanel.style.display = 'none';
-    document.getElementById('btn-parts-history')?.classList.remove('active');
-    return originalPartsSubTab(...args);
-  };
-}
+Object.assign(window, { openPartMovement, closePartMovement, updatePartMovementStock, submitPartMovement });
