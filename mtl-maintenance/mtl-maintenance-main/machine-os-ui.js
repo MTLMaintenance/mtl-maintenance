@@ -32,17 +32,16 @@ const faultCount = typeof window.getActiveFaultsCount === 'function' ? window.ge
                 <div class="os-section header" style="background:#fafafa;">
                     <div style="display:flex; justify-content:space-between; align-items:flex-start; width:100%;">
                         <div>
-                            <h1 style="margin:0; color:#1a1a1a; cursor:pointer;" onclick="window.renameEquipment('${e.id}')" title="Click to rename">${e.name || 'Unnamed Machine'} ✏️</h1>
-                            <span class="mtl-status-tag operational" style="margin-top:8px; display:inline-block; cursor:pointer;" onclick="window.editEquipStatusInline('${e.id}')" title="Click to change status">${e.status || 'OPERATIONAL'}</span>
-                            <span class="badge bg" style="margin-left:10px; cursor:pointer;" onclick="window.quickLogHours('${e.id}')" title="Click to log new hours">⏱ ${(e.hours || 0).toLocaleString()} HRS ✏️</span>
+                            <h1 style="margin:0; color:#1a1a1a;">${escapeHtml(e.name || 'Unnamed Machine')}</h1>
+                            <span class="mtl-status-tag operational" style="margin-top:8px; display:inline-block;">${escapeHtml(e.status || 'OPERATIONAL')}</span>
+                            <span class="badge bg" style="margin-left:10px;">⏱ ${Number(e.hours || 0).toLocaleString()} HRS</span>
                         </div>
                         <div style="display:flex; gap:10px;">
                             <button class="btn btn-secondary btn-sm" onclick="window.openEquipQRModal('${e.id}')">🏷️ QR Code</button>
-                            <button class="btn btn-secondary btn-sm" onclick="window.toggleMachineManagerActions()" title="Equipment settings">⚙ Settings</button>
+                            <button class="btn btn-secondary btn-sm" onclick="window.openEquipmentSettings('${e.id}')" title="Edit equipment details">⚙ Settings</button>
                         </div>
                     </div>
                     
-                    <div id="machine-manager-actions" hidden class="mechanic-settings"><button class="btn btn-danger btn-sm" onclick="window.deleteEquip('${e.id}')">🗑 Delete equipment</button></div>
                     <div class="mtl-vitals" style="margin-top:25px; display:grid; grid-template-columns: repeat(2, 1fr); gap:15px;">
                         <div class="v-item"><span>HEALTH</span><b>${healthScore}%</b></div>
                         <div class="v-item" onclick="window.openFaultList('${e.id}')" style="cursor:pointer; border-bottom: 3px solid ${faultBoxColor};">
