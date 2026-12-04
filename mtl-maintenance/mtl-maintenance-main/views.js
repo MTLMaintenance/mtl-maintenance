@@ -1,5 +1,5 @@
 // views.js - Table and List Renderers
-import { fmtDate, badge, isOverdue } from './utils.js';
+import { fmtDate, badge, isOverdue, sortByName } from './utils.js';
 import { persist, supabase } from './db.js';
 
 // 1. Render the main Equipment Table
@@ -17,7 +17,7 @@ export function renderEquipmentTable() {
     }
 
     // Simplify the list for testing (Remove the filter for a moment)
-    const list = state.equipment;
+    const list = sortByName(state.equipment);
 
     container.innerHTML = list.map(e => {
         // We use window. functions to ensure they are found
@@ -62,7 +62,7 @@ export function renderPartsTable() {
     }
 
     // 2. Build the rows
-    container.innerHTML = state.parts.map(p => {
+    container.innerHTML = sortByName(state.parts).map(p => {
         const qty = parseInt(p.qty) || 0;
         const reorder = parseInt(p.reorder) || 0;
         const out = qty <= 0;
@@ -129,7 +129,7 @@ export function renderConsumablesTable() {
     }
 
     // 3. Draw the table
-    body.innerHTML = state.consumables.map(c => {
+    body.innerHTML = sortByName(state.consumables).map(c => {
         const isLow = c.qty <= c.reorder;
         // Logic uses the global window.supplierName helper
         const sName = typeof window.supplierName === 'function' ? window.supplierName(c.supplier_id) : '—';
