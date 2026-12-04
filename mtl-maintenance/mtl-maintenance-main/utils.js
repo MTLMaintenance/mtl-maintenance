@@ -87,3 +87,13 @@ export function supplierName(id, state) {
     const s = state.suppliers.find(x => x.id === id); 
     return s ? s.name : '—'; 
 }
+
+// Alphabetical / natural-number ordering for names across the app.
+// Examples: Bucket Loader, Saw 1, Saw 2, Saw 10, TrackLoader.
+const nameCollator = new Intl.Collator('en', { numeric: true, sensitivity: 'base', ignorePunctuation: false });
+export function compareNames(a, b) {
+    return nameCollator.compare(String(a ?? '').trim(), String(b ?? '').trim());
+}
+export function sortByName(items, getName = item => item?.name) {
+    return [...(items || [])].sort((a, b) => compareNames(getName(a), getName(b)));
+}
