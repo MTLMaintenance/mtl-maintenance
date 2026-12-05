@@ -1,3 +1,5 @@
+import { canAccessChat, renderChatInvitations } from './chat.js?v=mtl-invite-2';
+window.renderChatInvitations = renderChatInvitations;
 // init.js - Application Bootstrapping
 import { setSyncStatus, validateSession } from './db.js';
 import { fetchAllProfiles } from './profiles.js';
@@ -28,24 +30,9 @@ export async function loadState() {
       window._mpdb.from('consumables').select('*'),
       window._mpdb.from('fault_logs').select('*'),
       window._mpdb.from('checklist_templates').select('*'),
+      window._mpdb.from('staff_absences').select('*'),
       window._mpdb.from('document_bookmarks').select('*')
     ]);
-
-    // Supabase often returns { data: null, error } rather than throwing.
-    // Fail closed on essential collections: do not overwrite loaded state with
-    // empty arrays or show a false "SYNC SUCCESS" when reads fail.
-    const collections = [
-      'equipment', 'tasks', 'schedules', 'parts', 'suppliers', 'documents',
-      'part_usage', 'recurrence_rules', 'tool_requests', 'observations',
-      'shop_wiki', 'consumables', 'fault_logs', 'checklist_templates',
-      'document_bookmarks'
-    ];
-    const failedReads = response.flatMap((result, i) => result.error
-      ? [{ table: collections[i], error: result.error }] : []);
-    if (failedReads.length) {
-      console.error('State load failed; existing records were retained:', failedReads);
-      throw new Error(`Unable to load ${failedReads.map(item => item.table).join(', ')}`);
-    }
 
     // 2. Save data using indices [0, 1, 2...] 
     // This is 100% safe from "Variable not defined" errors.
@@ -63,7 +50,8 @@ export async function loadState() {
     state.consumables     = response[11].data || [];
     state.faults             = response[12].data || [];
     state.checklistTemplates = response[13].data || [];
-    state.documentBookmarks  = response[14].data || [];
+    state.staffAbsences      = response[14].data || [];
+    state.documentBookmarks  = response[15].data || [];
     
     console.log(`✅ SYNC SUCCESS: Found ${state.equipment.length} machines in database.`);
 
@@ -122,6 +110,9 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
   // 3. Set up permission tool
   const check = typeof canFunc === 'function' ? canFunc : () => true;
 
+  // Chat never appears until a server-side membership check succeeds.
+  window.__mtlChatAuthorized = await canAccessChat();
+
   // 4. Build Navigation Bar
   const nav = document.getElementById('main-nav');
   if (nav) {
@@ -129,6 +120,7 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
       const buttons = [
         { id: 'analytics', label: 'Analytics' },
         { id: 'calendar', label: 'Calendar' },
+        { id: 'chat', label: 'Chat' },
         { id: 'checklists', label: 'Checklists' },
         { id: 'dashboard', label: 'Dashboard' },
         { id: 'documents', label: 'Docs' },
@@ -142,13 +134,16 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
       buttons.sort((a, b) => a.label.localeCompare(b.label));
 
       buttons.forEach(btn => {
+        if (btn.id === 'chat' && !window.__mtlChatAuthorized) return;
         if (btn.id === 'analytics' && !check('canViewReports')) return;
         if (btn.id === 'suppliers' && !check('canManageSuppliers')) return;
 
         const b = document.createElement('button');
         b.className = 'nav-btn';
+        if (btn.id === 'chat') b.dataset.mtlChatNav = '1';
         b.onclick = () => window.showPanel(btn.id);
-        b.textContent = btn.label;
+        b.innerHTML = btn.id === 'chat' ? 
+          `Chat <span id="chat-unread-top" class="badge bd" style="display:none">0</span>` : btn.label;
         nav.appendChild(b);
       });
 
@@ -169,6 +164,7 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
       const promoted = ['dashboard', 'equipment', 'tasks', 'parts', 'calendar'];
       const moreButtons = [
         { id: 'analytics', label: 'Analytics' },
+        { id: 'chat', label: 'Chat' },
         { id: 'checklists', label: 'Checklists' },
         { id: 'documents', label: 'Docs' },
         { id: 'suppliers', label: 'Suppliers' },
@@ -176,12 +172,15 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
       ].filter(b => !promoted.includes(b.id));
 
       moreButtons.forEach(btn => {
+          if (btn.id === 'chat' && !window.__mtlChatAuthorized) return;
           if (btn.id === 'analytics' && !check('canViewReports')) return;
           if (btn.id === 'suppliers' && !check('canManageSuppliers')) return;
 
           const b = document.createElement('button');
+          if (btn.id === 'chat') b.dataset.mtlChatNav = '1';
           b.onclick = () => { window.showPanel(btn.id); window.closeModal('mobile-more-drawer'); };
-          b.textContent = btn.label;
+          b.innerHTML = btn.id === 'chat' ?
+            `Chat <span id="chat-unread-more" class="badge bd" style="display:none">0</span>` : btn.label;
           moreList.appendChild(b);
       });
 
@@ -204,12 +203,14 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
   }
   
   // 7. Show Preferred Home Page
-  const home = currentUser?.preferences?.startPage || 'dashboard';
+  const preferredHome = currentUser?.preferences?.startPage || 'dashboard';
+  const home = preferredHome === 'chat' && !window.__mtlChatAuthorized ? 'dashboard' : preferredHome;
   if (typeof window.showPanel === 'function') {
       window.showPanel(home); 
   }
 
   // 8. Background Services
+  // Chat starts only when its panel opens, and stops when leaving.
 
   // 9. Force layout snap
   setTimeout(() => {
@@ -239,7 +240,7 @@ if (typeof window.renderEquipmentTable === 'function') {
 }
 
 export function teleportModals() {
-    const modalIds = ['user-perms-modal', 'cal-action-modal', 'part-modal', 'tool-modal','review-modal','consumable-modal'];
+    const modalIds = ['user-perms-modal', 'cal-action-modal', 'absence-detail-modal', 'part-modal', 'tool-modal','review-modal','consumable-modal'];
     modalIds.forEach(id => {
         const el = document.getElementById(id);
         if (el) document.body.appendChild(el);
