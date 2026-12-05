@@ -172,29 +172,25 @@ export function calDayClick(dateStr) {
 }
 
 export function switchCalendarView(view) {
-    console.log("Switching Calendar View to:", view);
-    
+    const maintenance = view === 'list';
     const gridContainer = document.getElementById('cal-grid-container');
-    const listContainer = document.getElementById('cal-list-container');
+    const maintenanceContainer = document.getElementById('cal-list-container');
     const btnGrid = document.getElementById('btn-view-grid');
-    const btnList = document.getElementById('btn-view-list');
+    const btnMaintenance = document.getElementById('btn-view-list');
+    const panel = document.getElementById('panel-calendar');
 
-    // 1. Toggle Visibility
-    if (gridContainer) gridContainer.style.display = view === 'grid' ? 'block' : 'none';
-    if (listContainer) listContainer.style.display = view === 'list' ? 'block' : 'none';
-    
-    // 2. Update Button Highlights (If you have these IDs in your HTML)
-    if (btnGrid) btnGrid.classList.toggle('active', view === 'grid');
-    if (btnList) btnList.classList.toggle('active', view === 'list');
-    
-    // 3. Trigger the appropriate render
-    if (view === 'grid') {
-        if (typeof window.renderCalendar === 'function') window.renderCalendar();
+    if (gridContainer) gridContainer.style.display = maintenance ? 'none' : 'block';
+    if (maintenanceContainer) maintenanceContainer.style.display = maintenance ? 'block' : 'none';
+    panel?.classList.toggle('maintenance-mode', maintenance);
+    btnGrid?.classList.toggle('active', !maintenance);
+    btnMaintenance?.classList.toggle('active', maintenance);
+
+    if (maintenance) {
+        renderMaintenanceSummary();
     } else {
-        if (typeof window.renderSchedule === 'function') window.renderSchedule();
+        renderCalendar();
     }
 }
-
 
 export function setCalEntryType(type) {
     currentCalEntryType = type === 'recurring' ? 'recurring' : 'one-time';
