@@ -3491,3 +3491,27 @@ html {
 .maintenance-empty { color:#64748b; font-size:13px; margin:8px 0; }
 .maintenance-cal-event { background:#fef3c7!important; color:#92400e!important; border:1px solid #f59e0b; }
 @media(max-width:640px) { .maintenance-service .btn { width:100%; justify-content:center; } }
+
+
+/* Calendar and preventive maintenance are separate tabs. The older Calendar
+   layout stretches every .card; that should only apply to the month grid. */
+#panel-calendar.active #cal-list-container .maintenance-summary.card {
+  display: flex !important;
+  flex: none !important;
+  flex-direction: column !important;
+  height: auto !important;
+  min-height: 0 !important;
+  width: 98% !important;
+  max-width: 1250px;
+  margin: 0 auto 18px !important;
+  padding: 16px !important;
+}
+#panel-calendar.active.maintenance-mode {
+  height: auto !important;
+  min-height: calc(100vh - 80px) !important;
+  overflow: visible !important;
+}
+#panel-calendar.active.maintenance-mode #cal-list-container {
+  flex: none !important;
+  height: auto !important;
+}
