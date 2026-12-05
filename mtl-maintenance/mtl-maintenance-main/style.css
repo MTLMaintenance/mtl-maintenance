@@ -3633,3 +3633,8 @@ html {
 @media (max-width:768px) { .mtl-chat-layout { grid-template-columns:1fr; } #mtl-chat-groups { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); border-right:0; border-bottom:1px solid #e2e8f0; } #mtl-chat-messages { height:300px; } #panel-chat { padding:10px !important; } }
 .mtl-chat-invitation-users { display:flex; flex-wrap:wrap; gap:4px 14px; margin:14px 0 8px; max-height:280px; overflow:auto; }
 .mtl-chat-invitation-users .mtl-chat-admin-row { background:#f8fafc; border:1px solid #cbd5e1; padding:9px 12px; border-radius:8px; color:#0f172a; }
+
+/* Single Shop Chat: full-width conversation, no channel sidebar. */
+#panel-chat .mtl-chat-shell { max-width: 1100px; }
+#panel-chat .mtl-chat-conversation { min-height: 480px; }
+#panel-chat #mtl-chat-messages { height: min(58vh, 570px); min-height: 300px; }
