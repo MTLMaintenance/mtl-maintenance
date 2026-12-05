@@ -1,4 +1,4 @@
-import { canAccessChat, renderChatInvitations } from './chat.js?v=mtl-invite-2';
+import { canAccessChat, renderChatInvitations } from './chat.js?v=mtl-single-1';
 window.renderChatInvitations = renderChatInvitations;
 // init.js - Application Bootstrapping
 import { setSyncStatus, validateSession } from './db.js';
