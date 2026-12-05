@@ -3515,3 +3515,20 @@ html {
   flex: none !important;
   height: auto !important;
 }
+
+
+/* Equipment profile maintenance history — reuse existing card/button styling. */
+.machine-history-tools { display:flex; align-items:center; flex-wrap:wrap; gap:10px; margin:0 0 16px; color:#334155; font-size:13px; }
+.machine-history-tools label { font-weight:700; }
+.machine-history-tools select { max-width:280px; width:auto; min-width:190px; background:#fff; color:#1e293b; border:1px solid #cbd5e1; border-radius:8px; padding:8px 12px; }
+.machine-history-total { margin-left:auto; color:#64748b; }
+.machine-history-event { border:1px solid #e2e8f0; border-left:4px solid #2563eb; border-radius:9px; padding:14px; margin-bottom:12px; background:#fff; }
+.machine-history-event .os-timeline-meta { display:flex; gap:10px; flex-wrap:wrap; align-items:center; font-size:12px; color:#64748b; }
+.machine-history-event h4 { margin:9px 0 6px; color:#0f172a; }
+.machine-history-notes { color:#475569; white-space:pre-wrap; overflow-wrap:anywhere; }
+.machine-history-parts { margin:10px 0; background:#f8fafc; padding:10px 12px; border-radius:7px; color:#334155; font-size:13px; }
+.machine-history-parts summary { cursor:pointer; font-weight:650; }
+.machine-history-parts ul { margin:8px 0 0; padding-left:18px; }
+.machine-history-parts li { margin:4px 0; overflow-wrap:anywhere; }
+.machine-history-open { margin-top:10px; }
+@media(max-width:600px) { .machine-history-tools select { width:100%; max-width:none; } .machine-history-total { margin-left:0; } }
