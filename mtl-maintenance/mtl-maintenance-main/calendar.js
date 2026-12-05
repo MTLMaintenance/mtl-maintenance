@@ -3,6 +3,7 @@ import { supabase, persist } from './db.js';
 import { fmtDate, showToast, uid } from './utils.js';
 import { openModal, closeModal } from './ui.js';
 import { MONTHS } from './state.js';
+import { getMaintenanceItems, renderMaintenanceSummary } from './maintenance-schedule.js';
 
 let currentCalEntryType = 'one-time';
 
@@ -20,6 +21,7 @@ export async function renderCalendar() {
     if(!titleEl || !daysEl) return;
 
     titleEl.textContent = `${MONTHS[month]} ${year}`;
+    renderMaintenanceSummary();
     
     if (headersEl) {
         headersEl.innerHTML = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat']
@@ -41,8 +43,10 @@ export async function renderCalendar() {
         const isToday = new Date().toISOString().split('T')[0] === dateStr;
         const dayTasks = (state.tasks || []).filter(t => t.due && t.due.substring(0, 10) === dateStr);
 
+        const serviceEvents = getMaintenanceItems(state).filter(s => s.type === 'calendar' && s.dueDate === dateStr);
         const eventsHtml = [
-            ...dayTasks.map(t => `<div class="cal-event work-order">${t.name}</div>`)
+            ...dayTasks.map(t => `<div class="cal-event work-order">${String(t.name || 'Work order').replace(/[&<>"']/g, '')}</div>`),
+            ...serviceEvents.map(s => `<div class="cal-event maintenance-cal-event">🔧 ${s.name.replace(/[&<>"']/g, '')}</div>`)
         ].join('');
 
         cells += `
@@ -148,6 +152,9 @@ export function calDayClick(dateStr) {
             </div>`;
         });
 
+        getMaintenanceItems(state).filter(s => s.type === 'calendar' && s.dueDate === dateStr).forEach(s => {
+            html += `<div class="day-card-item" style="padding:10px;margin-bottom:5px;background:#f0f6ff;color:#1e3a8a;border-radius:8px">🔧 ${s.name.replace(/[&<>"']/g,'')} · ${s.equipment.replace(/[&<>"']/g,'')} (service reminder)</div>`;
+        });
         listContainer.innerHTML = html || `<div style="color:#888; padding:20px; text-align:center;">Nothing scheduled.</div>`;
     }
 
@@ -233,6 +240,9 @@ export async function saveCalendarEntry() {
             state.tasks.push({ ...record, equipId: record.equip_id });
         } else {
             const recurType = document.getElementById('ce-recur-type')?.value || 'calendar';
+            if (!equipId) { showToast('Select equipment for the schedule'); return false; }
+            if (recurType === 'hours' && !(Number(document.getElementById('ce-runtime')?.value) > 0)) { showToast('Enter a positive service-hour interval'); return false; }
+            if (recurType === 'calendar' && !(Number(document.getElementById('ce-interval')?.value) > 0)) { showToast('Enter a positive date interval'); return false; }
             const record = {
                 id: uid(), name, equip_id: equipId, active: true,
                 type: recurType,
@@ -241,7 +251,8 @@ export async function saveCalendarEntry() {
                 interval_value: recurType === 'calendar' ? (parseInt(document.getElementById('ce-interval')?.value, 10) || 1) : null,
                 runtime_hours: recurType === 'hours' ? (parseInt(document.getElementById('ce-runtime')?.value, 10) || 500) : null,
                 notes,
-                priority: 'Medium'
+                priority: 'Medium',
+                ...(recurType === 'hours' ? { last_generated_hours: Number((state.equipment || []).find(e => String(e.id) === String(equipId))?.hours ?? 0) } : {})
             };
             const { error } = await window._mpdb.from('recurrence_rules').insert(record);
             if (error) throw error;
@@ -251,6 +262,7 @@ export async function saveCalendarEntry() {
         closeModal('calendar-entry-modal');
         if (typeof window.updateMetrics === 'function') window.updateMetrics();
         if (typeof window.renderCalendar === 'function') window.renderCalendar();
+        renderMaintenanceSummary();
         if (typeof window.renderTasksTable === 'function') window.renderTasksTable();
         if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
         showToast('Added successfully ✓');
