@@ -146,10 +146,10 @@
   <div style="display: flex !important; flex-direction: row !important; align-items: center !important; justify-content: flex-start !important; width: 100% !important; margin-bottom: 20px !important; gap: 12px !important; flex-wrap: nowrap !important;">
     <div class="cal-view-pill" style="display: flex !important; background: rgba(0,0,0,0.4) !important; padding: 4px !important; border-radius: 12px !important; gap: 4px !important; flex-shrink: 0 !important; backdrop-filter: blur(10px) !important; border: 1px solid rgba(255,255,255,0.1) !important;">
         <button id="btn-view-grid" onclick="switchCalendarView('grid')" class="btn active">
-            <span style="font-size:14px;">📅</span> Grid View
+            <span style="font-size:14px;">📅</span> Calendar
         </button>
         <button id="btn-view-list" onclick="switchCalendarView('list')" class="btn">
-            <span style="font-size:14px;">📝</span> List View
+            <span style="font-size:14px;">🔧</span> Preventive Maintenance
         </button>
     </div>
   </div> 
@@ -167,8 +167,6 @@
     #panel-calendar .cal-view-pill .btn.active { background: #fff !important; color: #000 !important; box-shadow: 0 4px 10px rgba(0,0,0,0.3) !important; }
   </style>
 
-  <section class="maintenance-summary card" id="maintenance-schedule-summary" aria-label="Preventive maintenance schedules"></section>
-
   <!-- GRID VIEW CONTAINER -->
   <div id="cal-grid-container" style="width:100% !important;">
     <div class="card">
@@ -183,12 +181,9 @@
     </div>
   </div>
 
-  <!-- LIST VIEW CONTAINER -->
+  <!-- PREVENTIVE MAINTENANCE VIEW -->
   <div id="cal-list-container" style="display:none; width:100% !important;">
-    <div class="grid-2">
-      <div class="card"><div class="card-header"><span class="card-title">This Week</span></div><div id="sched-week"></div></div>
-      <div class="card"><div class="card-header"><span class="card-title">Next 30 Days</span></div><div id="sched-next30"></div></div>
-    </div>
+    <section class="maintenance-summary card" id="maintenance-schedule-summary" aria-label="Preventive maintenance schedules"></section>
   </div>
 </div>
 
