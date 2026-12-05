@@ -985,9 +985,15 @@
     </div>
 
     <!-- MODAL FOOTER -->
+    <div class="wo-draft-tools" style="padding:10px 20px;background:#f8fafc;border-top:1px solid #e2e8f0;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span id="wo-draft-status" aria-live="polite" style="font-size:12px;color:#475569;flex:1;min-width:170px">Drafts are saved on this browser only.</span>
+      <button type="button" class="btn btn-secondary btn-sm" id="wo-draft-restore" onclick="restoreWorkOrderDraft()" style="display:none">Restore Draft</button>
+      <button type="button" class="btn btn-secondary btn-sm" onclick="saveWorkOrderDraft()">Save Draft</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="wo-draft-discard" onclick="discardWorkOrderDraft()" style="display:none">Discard Draft</button>
+    </div>
     <div class="form-row" style="padding: 15px 20px; background: #f9f9f9; border-top: 1px solid #eee; border-radius: 0 0 12px 12px; justify-content: flex-end;">
-      <button class="btn btn-secondary" onclick="closeModal('task-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveTask()">Save Work Order</button>
+      <button class="btn btn-secondary" onclick="closeModal('task-modal')">Close</button>
+      <button class="btn btn-primary" onclick="saveTask()">Create Work Order</button>
     </div>
   </div>
 </div>
@@ -1911,6 +1917,7 @@
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
 <script type="module" src="app.js?v=20261010-parts-1"></script>
+<script type="module" src="work-order-drafts.js?v=20261205-1"></script>
  
 </body>
 </html>
