@@ -3439,3 +3439,36 @@ html {
     outline: 2px solid #93c5fd;
     outline-offset: 2px;
 }
+
+
+/* Consistent panel surfaces: match the existing blue-accent Tool Crib and
+   Documents cards. Only apply to table wrappers missing the card treatment. */
+#panel-equipment > .table-wrap,
+#panel-tasks > .table-wrap,
+#panel-suppliers > .table-wrap,
+#panel-parts #parts-inventory-view > .table-wrap,
+#panel-parts #parts-consumables-view > .table-wrap {
+  background: #fff !important;
+  border: 1px solid #dbe3ee !important;
+  border-top: 4px solid var(--accent, #3b82f6) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+  overflow: hidden;
+}
+
+/* Documents already has the correct accent bar; restore the subtle full
+   perimeter used by other white cards without changing its grid layout. */
+#panel-documents > .grid-2 > .card {
+  border: 1px solid #dbe3ee !important;
+  border-top: 4px solid var(--accent, #3b82f6) !important;
+}
+
+/* Document row controls now use the shared button classes from views.js
+   and docs.js. Keep them aligned instead of native browser button styling. */
+#panel-documents .doc-item .btn,
+#mtl-docs-list .doc-item .btn {
+  min-height: 28px;
+  padding: 4px 10px;
+  font-size: 12px;
+  border-radius: 6px;
+}
