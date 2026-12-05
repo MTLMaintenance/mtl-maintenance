@@ -27,6 +27,8 @@ export function closeModal(id) {
 }
 
 export function showPanel(id) {
+    // Nav visibility is not a security boundary; database RPCs enforce access.
+    if (id === 'chat' && !window.__mtlChatAuthorized) return;
     console.log("🖥️ Opening Room:", id);
     
     // 1. Force the scrollbar to the very top
@@ -52,6 +54,8 @@ export function showPanel(id) {
     });
 
     // 4. Trigger the Painter for that specific room
+    if (id === 'chat' && typeof window.openChat === 'function') window.openChat();
+    else if (typeof window.closeChat === 'function') window.closeChat();
     if (id === 'calendar' && typeof window.renderCalendar === 'function') window.renderCalendar();
     if (id === 'tools' && typeof window.renderTools === 'function') window.renderTools();
     if (id === 'parts' && typeof window.renderPartsTable === 'function') window.renderPartsTable();
@@ -209,6 +213,7 @@ export function switchAdminTab(tab, btn) {
   // container itself unless we trigger the right render here.
   if (tab === 'approvals' && typeof window.renderAdminPanel === 'function') window.renderAdminPanel();
   if (tab === 'users' && typeof window.renderUsersTable === 'function') window.renderUsersTable();
+  if (tab === 'users' && typeof window.renderChatInvitations === 'function') window.renderChatInvitations();
   if (tab === 'permissions' && typeof window.renderPermissionsMatrix === 'function') window.renderPermissionsMatrix();
   if (tab === 'permissions' && typeof window.populateAdminUserSelect === 'function') window.populateAdminUserSelect();
   if (tab === 'deleted-msgs' && typeof window.renderDeletedMessages === 'function') window.renderDeletedMessages();
