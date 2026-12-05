@@ -2,6 +2,7 @@
 import { fmtDate, badge, isOverdue } from './utils.js';
 import { supabase } from './db.js';
 import { updateDashboardParts } from './inventory.js';
+import { getMaintenanceItems } from './maintenance-schedule.js';
 
 // Helper: look up an equipment's display name from its ID.
 // (Was called in renderRecentTasks/renderSchedule but never defined/imported.)
@@ -112,40 +113,25 @@ export function renderRecentTasks(){
   }).join('') || '<div style="color:var(--text3);font-size:12px;padding:8px 0">No work orders yet.</div>';
 }
 
-// TODO/BROKEN: This function references undefined names (TODAY, MONTHS,
-// state.schedules) and builds an `mk()` template that is never appended
-// anywhere — nothing in this function writes to the DOM. It does NOT
-// populate the dashboard's #sched-list-dash (that's renderSchedDash, above,
-// which works fine). This looks like it belongs to a separate, unfinished
-// full-schedule/calendar panel. Left untouched until we know its intended
-// container and where TODAY/MONTHS/state are supposed to come from.
-export function renderSchedule(){
-  const nw = new Date(TODAY); nw.setDate(nw.getDate() + 7);
-  const n30 = new Date(TODAY); n30.setDate(n30.getDate() + 30);
-  const sorted = [...state.schedules].sort((a,b) => new Date(a.date) - new Date(b.date));
-  
-  const mk = s => {
-    const d = new Date(s.date);
-    return `
-    <div class="sched-item">
-      <!-- Left: Blue Date Badge -->
-      <div class="sched-date">
-        <div class="sched-day">${d.getDate()}</div>
-        <div class="sched-month">${MONTHS[d.getMonth()].slice(0,3)}</div>
-      </div>
-      
-      <!-- Middle: Task Info -->
-      <div class="sched-body">
-        <div class="sched-title">${s.name}</div>
-        <div class="sched-detail">
-            ${equipName(s.equipId)} · <span style="font-weight:600; color:#555;">${s.tech||'Unassigned'}</span>
-        </div>
-      </div>
-      
-      <!-- Right: Subtle Delete Icon -->
-      <button class="btn-delete-sched" title="Delete" onclick="deleteSched('${s.id}')">×</button>
-    </div>`;
-  };
+// Calendar list view: existing work orders and due-date maintenance reminders.
+export function renderSchedule() {
+    const week = document.getElementById('sched-week');
+    const month = document.getElementById('sched-next30');
+    if (!week && !month) return;
+    const now = new Date(); now.setHours(0,0,0,0);
+    const end7 = new Date(now); end7.setDate(end7.getDate()+7);
+    const end30 = new Date(now); end30.setDate(end30.getDate()+30);
+    const tasks = (window.state?.tasks || []).filter(attentionOpen).map(t => ({
+        date:attentionDate(t.due || t.due_date),label:t.name || 'Work order',
+        detail: `${equipName(t.equip_id || t.equipId)} · Work order`,id:t.id,kind:'task'
+    }));
+    const reminders = getMaintenanceItems().filter(i => i.type === 'calendar').map(i => ({
+        date:attentionDate(i.dueDate),label:i.name,detail:`${i.equipment} · Service reminder`,kind:'reminder'
+    }));
+    const all = [...tasks,...reminders].filter(x => x.date).sort((a,b) => a.date-b.date);
+    const html = entry => `<div class="sched-item" ${entry.kind === 'task' ? `onclick="window.openTaskDetail?.('${String(entry.id).replace(/[^a-zA-Z0-9_-]/g,'')}')" style="cursor:pointer"` : ''}><div class="sched-body"><div class="sched-title">${attentionEscape(entry.label)}</div><div class="sched-detail">${attentionEscape(entry.date.toLocaleDateString())} · ${attentionEscape(entry.detail)}</div></div></div>`;
+    if (week) week.innerHTML = all.filter(x => x.date >= now && x.date <= end7).map(html).join('') || '<p class="maintenance-empty">Nothing scheduled this week.</p>';
+    if (month) month.innerHTML = all.filter(x => x.date >= now && x.date <= end30).map(html).join('') || '<p class="maintenance-empty">Nothing scheduled in the next 30 days.</p>';
 }
 
 // Per-equipment observations list (e.g. equipment detail view).
@@ -226,7 +212,9 @@ export function renderNeedsAttention() {
     const tools = (state.tools || []).filter(t => ['available','in shop','checked out',''].includes(String(t.status ?? '').toLowerCase()));
     const badTools = tools.filter(t => t.is_lost || Number(t.health ?? 100) < 75);
     const pending = (state.tools || []).filter(t => ['pending','requested'].includes(String(t.status || '').toLowerCase()));
+    const dueServices = getMaintenanceItems(state).filter(s => s.status !== 'upcoming');
     const groups = [
+        {key:'service',title:'Services Due / Due Soon',count:dueServices.length,panel:'calendar',items:dueServices.map(s => ({label:`${s.equipment} · ${s.name}`,detail:s.detail}))},
         {key:'overdue',title:'Overdue Work Orders',count:overdue.length,panel:'tasks',items:overdue.map(t => ({label:t.name || 'Work order',detail:`Due ${String(t.due || t.due_date).slice(0,10)}`,id:t.id,kind:'task'}))},
         {key:'equipment',title:'Equipment Down / Locked',count:criticalEquipment.length,panel:'equipment',items:criticalEquipment.map(e => ({label:e.name || 'Equipment',detail:e.status || 'Locked',id:e.id,kind:'equipment'}))},
         {key:'faults',title:'Active Faults',count:activeFaults.length,panel:'equipment',items:activeFaults.map(f => ({label:(state.equipment || []).find(e => String(e.id) === String(f.equip_id))?.name || 'Equipment fault',detail:f.description || f.code || 'Active fault',id:f.equip_id,kind:'equipment'}))},
