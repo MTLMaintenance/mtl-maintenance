@@ -197,9 +197,9 @@ export function renderDocsList(equipId) {
                 <div style="font-size:11px; color:#666;">${d.type || 'Document'}${d.expiry_date ? ' · Expires: ' + fmtDate(d.expiry_date) : ''}</div>
             </div>
             <div style="display:flex; gap:5px;">
-                <button class="btn-sm" onclick="event.stopPropagation(); window.openBookmarkManager('${d.id}')">🔖 Bookmarks</button>
-                <button class="btn-sm" onclick="event.stopPropagation(); window.openEditDocModal('${d.id}')">Edit</button>
-                <button class="btn-sm btn-danger" onclick="event.stopPropagation(); window.deleteDoc('${d.id}')">✕</button>
+                <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); window.openBookmarkManager('${d.id}')">🔖 Bookmarks</button>
+                <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); window.openEditDocModal('${d.id}')">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); window.deleteDoc('${d.id}')">✕</button>
             </div>
         </div>`).join('') || '<div style="padding:15px; color:#999; text-align:center; font-size:13px;">No documents linked to this machine yet.</div>';
 }
