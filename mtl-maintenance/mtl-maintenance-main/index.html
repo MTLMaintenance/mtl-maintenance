@@ -254,10 +254,6 @@
 <div class="panel" id="panel-tools">
   <div class="section-header">
     <span class="section-title">Tool Crib & Wishlist</span>
-    <div style="display:flex; gap:8px">
-        <button class="btn btn-primary btn-sm" onclick="prepareNewWish()">💡 Suggest New Tool</button>
-        <button class="btn btn-primary btn-sm" onclick="resetToolForm(); openModal('tool-modal');">+ Add Tool</button>
-    </div>
   </div>
 
   <div class="tab-bar">
@@ -266,7 +262,13 @@
     <button class="tab" id="tool-denied-tab" onclick="switchToolTab('denied')">Request History</button>
   </div>
 
-  <div class="tool-summary" id="tool-summary" aria-live="polite"></div>
+  <div class="tool-summary-action-row" style="display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+    <div class="tool-summary" id="tool-summary" aria-live="polite" style="margin:0;"></div>
+    <div class="tool-summary-actions" style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto; align-items:center;">
+      <button class="btn btn-primary btn-sm" onclick="prepareNewWish()">💡 Suggest New Tool</button>
+      <button class="btn btn-primary btn-sm" onclick="resetToolForm(); openModal('tool-modal');">+ Add Tool</button>
+    </div>
+  </div>
   <!-- Inventory View -->
   <div id="tool-inventory-view" style="display:block;">
     <div class="table-wrap">
