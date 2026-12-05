@@ -236,63 +236,92 @@ export function renderDocuments() {
   docContainer.innerHTML = others.map(buildDocHTML).join('') || '<div style="padding:20px; color:#999; text-align:center;">No documents</div>';
 }
 
-export function renderMachineTimeline(equipId, componentFilter = 'all') {
+// Equipment maintenance history is a view of existing work orders, part usage,
+// and Shop Wisdom. It does not create or duplicate maintenance records.
+export function renderMachineTimeline(equipId, componentFilter = 'all', categoryFilter = 'all') {
     const container = document.getElementById('mtl-timeline-stream');
     if (!container) return;
-
-    const state = window.state;
-    let events = [];
-
-    // 1. Gather Work Orders (Match both ID formats)
-    const machineTasks = state.tasks.filter(t => t.equipId === equipId || t.equip_id === equipId);
-    
-    machineTasks.forEach(t => {
-        events.push({
-            date: t.completed_at || t.due || t.created_at,
-            type: 'work-order',
-            title: t.name,
-            body: t.notes || '',
-            // If component is missing, we label it 'General'
-            component: (t.component || 'general').toLowerCase()
-        });
-    });
-
-    // 2. Gather Wiki Tips
-    const machineWiki = (state.wiki || []).filter(w => w.equip_id === equipId);
-    machineWiki.forEach(w => {
-        events.push({
-            date: w.created_at,
-            type: 'wiki',
-            title: '💡 Shop Wisdom',
-            body: w.body,
-            component: (w.component || 'general').toLowerCase()
-        });
-    });
-
-    // 3. THE SMART FILTER
-    if (componentFilter !== 'all') {
-        // Only show items that match the specific component (Engine, Hydraulic, etc)
-        events = events.filter(ev => ev.component.includes(componentFilter.toLowerCase()));
+    const state = window.state || {};
+    const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({
+        '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
+    }[char]));
+    const machineId = String(equipId);
+    const money = n => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const validDate = value => {
+        if (!value) return null;
+        const date = new Date(value);
+        return Number.isFinite(date.getTime()) ? date : null;
+    };
+    const formatDate = value => validDate(value)?.toLocaleDateString() || 'Date unavailable';
+    const machineTasks = (state.tasks || []).filter(t => String(t.equip_id ?? t.equipId) === machineId);
+    const taskIds = new Set(machineTasks.map(t => String(t.id)));
+    const usageByTask = new Map();
+    for (const usage of (state.partUsage || [])) {
+        const taskId = String(usage.task_id);
+        if (!taskIds.has(taskId)) continue;
+        if (!usageByTask.has(taskId)) usageByTask.set(taskId, []);
+        usageByTask.get(taskId).push(usage);
     }
-
-    // 4. Sort and Build HTML
-    events.sort((a, b) => new Date(b.date) - new Date(a.date));
-
-    if (events.length === 0) {
-        container.innerHTML = `<div class="empty-text">No ${componentFilter} history found yet.</div>`;
-        return;
+    const classify = task => {
+        const name = String(task.name || '').toLowerCase();
+        if (/inspect|checklist|inspection|\btest\b/.test(name)) return 'inspection';
+        if (/replac|install|swap/.test(name)) return 'replacement';
+        if (/service|maintenance|oil change|filter change|greas|lubricat/.test(name)) return 'service';
+        return 'repair';
+    };
+    const events = machineTasks.map(task => {
+        const parts = usageByTask.get(String(task.id)) || [];
+        const cost = parts.reduce((sum, part) => sum + (Number(part.line_total) || (Number(part.unit_cost) || 0) * (Number(part.qty_used) || 0)), 0);
+        const component = String(task.component || 'General').toLowerCase();
+        const status = String(task.status || 'Open');
+        // An uncompleted order belongs to the current-work queue, not the completed history.
+        const completed = status.toLowerCase() === 'completed';
+        const date = completed ? (task.completed_at || task.updated_at || task.created_at) : (task.created_at || task.due);
+        const hours = task.hours_at_completion ?? task.completed_hours ?? task.meter_hours ?? task.hours_at_service;
+        return {
+            kind:'work-order', type:classify(task), date,
+            title:task.name || 'Work order', notes:task.notes || '',
+            component, status, completed, id:task.id,
+            hours: hours !== null && hours !== undefined && hours !== '' && Number.isFinite(Number(hours)) ? Number(hours) : null,
+            parts, cost
+        };
+    });
+    for (const note of (state.wiki || [])) {
+        if (String(note.equip_id) !== machineId) continue;
+        events.push({ kind:'wiki', type:'notes', date:note.created_at,
+            title:'Shop Wisdom', notes:note.body || '', component:String(note.component_id || note.component || 'General').toLowerCase() });
     }
-
-    container.innerHTML = events.map(ev => `
-        <div class="os-timeline-card ${ev.type}">
-            <div class="os-timeline-meta">
-                <span>${new Date(ev.date).toLocaleDateString()}</span>
-                <span class="badge bi">${ev.component.toUpperCase()}</span>
-            </div>
-            <h4>${ev.title}</h4>
-            <p>${ev.body}</p>
-        </div>
-    `).join('');
+    let filtered = events.filter(event => {
+        if (componentFilter !== 'all' && !event.component.includes(String(componentFilter).toLowerCase())) return false;
+        if (categoryFilter === 'notes') return event.kind === 'wiki';
+        if (event.kind !== 'work-order' || !event.completed) return false;
+        return categoryFilter === 'all' || event.type === categoryFilter;
+    });
+    filtered.sort((a,b) => (validDate(b.date)?.getTime() || 0) - (validDate(a.date)?.getTime() || 0));
+    const counts = {
+        all: events.filter(e=>e.kind === 'work-order' && e.completed).length,
+        repair: events.filter(e=>e.kind === 'work-order' && e.completed && e.type === 'repair').length,
+        inspection: events.filter(e=>e.kind === 'work-order' && e.completed && e.type === 'inspection').length,
+        replacement: events.filter(e=>e.kind === 'work-order' && e.completed && e.type === 'replacement').length,
+        service: events.filter(e=>e.kind === 'work-order' && e.completed && e.type === 'service').length,
+        notes: events.filter(e=>e.kind === 'wiki').length
+    };
+    const categories = [['all','All completed work'], ['repair','Repairs'], ['inspection','Inspections / Tests'], ['replacement','Replacements'], ['service','Service'], ['notes','Shop Wisdom']];
+    const filterHtml = `<div class="machine-history-tools"><label for="machine-history-filter">Show</label><select id="machine-history-filter" class="form-select" aria-label="Filter maintenance history">${categories.map(([key,label]) => `<option value="${key}" ${categoryFilter === key ? 'selected' : ''}>${safe(label)} (${counts[key]})</option>`).join('')}</select><span class="machine-history-total">${filtered.length} record${filtered.length===1?'':'s'}</span></div>`;
+    const cards = filtered.map(event => {
+        if (event.kind === 'wiki') return `<article class="os-timeline-card machine-history-event"><div class="os-timeline-meta"><span>${safe(formatDate(event.date))}</span><span class="badge bi">${safe(event.component.toUpperCase())}</span><span>Shop Wisdom</span></div><h4>${safe(event.title)}</h4><p class="machine-history-notes">${safe(event.notes)}</p></article>`;
+        const partsText = event.parts.map(part => `<li>${safe(part.part_name || 'Part')} × ${Number(part.qty_used)||0} — ${money(Number(part.line_total) || (Number(part.unit_cost)||0) * (Number(part.qty_used)||0))}</li>`).join('');
+        const partsInfo = event.parts.length ? `<details class="machine-history-parts"><summary>Parts used: ${event.parts.length} line${event.parts.length===1?'':'s'} · ${money(event.cost)}</summary><ul>${partsText}</ul></details>` : '';
+        const hoursText = event.hours !== null ? `<span>${event.hours.toLocaleString()} hrs at service</span>` : '';
+        return `<article class="os-timeline-card machine-history-event"><div class="os-timeline-meta"><span>${safe(formatDate(event.date))}</span><span class="badge bi">${safe(event.component.toUpperCase())}</span><span>${safe(event.status)}</span>${hoursText}</div><h4>${safe(event.title)}</h4>${event.notes ? `<p class="machine-history-notes">${safe(event.notes)}</p>` : ''}${partsInfo}<button type="button" class="btn btn-secondary btn-sm machine-history-open" data-task-id="${safe(event.id)}">Open Work Order</button></article>`;
+    }).join('');
+    container.innerHTML = filterHtml + (cards || '<p class="empty-text">No matching maintenance history yet.</p>');
+    container.querySelector('#machine-history-filter')?.addEventListener('change', event => {
+        renderMachineTimeline(equipId, componentFilter, event.target.value);
+    });
+    container.querySelectorAll('[data-task-id]').forEach(button => {
+        button.addEventListener('click', () => window.openTaskDetail?.(button.dataset.taskId));
+    });
 }
 
 
