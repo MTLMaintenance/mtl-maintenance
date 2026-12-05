@@ -3472,3 +3472,22 @@ html {
   font-size: 12px;
   border-radius: 6px;
 }
+
+/* Preventive maintenance scheduling: uses the existing card and button palette */
+#maintenance-schedule-summary { padding:16px; margin:0 0 18px; border-top:4px solid var(--accent,#3b82f6); }
+.maintenance-summary-header { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:12px; }
+.maintenance-summary-header h3 { margin:0 0 4px; font-size:16px; color:#172033; }
+.maintenance-summary-header p { margin:0; font-size:12px; color:#64748b; }
+.maintenance-summary-list { display:grid; gap:8px; }
+.maintenance-service { display:flex; align-items:center; gap:14px; flex-wrap:wrap; padding:10px 12px; border:1px solid #e2e8f0; background:#f8fafc; border-radius:9px; }
+.maintenance-service.is-soon { border-left:4px solid #d97706; }
+.maintenance-service.is-overdue { border-left:4px solid #dc2626; }
+.maintenance-service-info { flex:1; min-width:180px; display:grid; gap:4px; }
+.maintenance-service-info strong { font-size:13px; color:#0f172a; }
+.maintenance-service-info small { font-size:12px; color:#475569; }
+.maintenance-status { font-size:11px; font-weight:700; color:#475569; white-space:nowrap; }
+.is-overdue .maintenance-status { color:#b91c1c; }
+.is-soon .maintenance-status { color:#a16207; }
+.maintenance-empty { color:#64748b; font-size:13px; margin:8px 0; }
+.maintenance-cal-event { background:#fef3c7!important; color:#92400e!important; border:1px solid #f59e0b; }
+@media(max-width:640px) { .maintenance-service .btn { width:100%; justify-content:center; } }
