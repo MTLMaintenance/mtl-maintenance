@@ -227,8 +227,8 @@ export function renderDocuments() {
         <div style="font-size:11px; color:#666;">${d.type} ${d.expiry_date ? '· Expires: ' + window.fmtDate(d.expiry_date) : ''}</div>
       </div>
       <div style="display:flex; gap:5px">
-          <button class="btn-sm" onclick="event.stopPropagation(); window.openEditDocModal('${d.id}')">Edit</button>
-          <button class="btn-sm btn-danger" onclick="event.stopPropagation(); window.deleteDoc('${d.id}')">✕</button>
+          <button class="btn btn-secondary btn-sm" onclick="event.stopPropagation(); window.openEditDocModal('${d.id}')">Edit</button>
+          <button class="btn btn-danger btn-sm" onclick="event.stopPropagation(); window.deleteDoc('${d.id}')">✕</button>
       </div>
     </div>`;
 
