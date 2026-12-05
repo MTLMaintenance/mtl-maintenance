@@ -136,19 +136,15 @@
 
 
 
-<!-- MTL Group Chat: membership-gated categories -->
-<section class="panel" id="panel-chat" aria-label="Team Chat">
+<!-- Single invitation-only Shop Chat -->
+<section class="panel" id="panel-chat" aria-label="Shop Chat">
   <div class="mtl-chat-shell">
-    <div class="mtl-chat-heading"><div><h2>Team Chat</h2><p>Only groups you have been invited to are visible. Administrators manage all invitations.</p></div></div>
+    <div class="mtl-chat-heading"><h2>Shop Chat</h2><p>One conversation for employees granted access by an administrator.</p></div>
     <div id="mtl-chat-status" role="status" aria-live="polite"></div>
-    <div class="mtl-chat-layout">
-      <aside id="mtl-chat-groups" aria-label="Chat groups"></aside>
-      <div class="mtl-chat-conversation">
-        <header class="mtl-chat-header"><h3 id="mtl-chat-title">Choose a group</h3><div class="mtl-chat-actions"><button id="mtl-chat-mute" class="btn btn-secondary btn-sm" onclick="window.toggleChatMute()" hidden>Mute</button><button id="mtl-chat-admin" class="btn btn-secondary btn-sm" onclick="window.chatAdminMembers()" hidden>Manage Members</button></div></header>
-        <div id="mtl-chat-admin-list" hidden></div>
-        <div id="mtl-chat-messages" aria-live="polite">Select an invited group.</div>
-        <div id="mtl-chat-compose" hidden><textarea id="mtl-chat-input" rows="2" maxlength="2000" placeholder="Type a message..." onkeydown="window.chatKeydown(event)"></textarea><button id="mtl-chat-send" class="btn btn-primary" onclick="window.sendChat()">Send</button></div>
-      </div>
+    <div class="mtl-chat-conversation">
+      <header class="mtl-chat-header"><h3>Shop Conversation</h3></header>
+      <div id="mtl-chat-messages" aria-live="polite">Loading messages...</div>
+      <div id="mtl-chat-compose" hidden><textarea id="mtl-chat-input" rows="2" maxlength="2000" placeholder="Type a message..." onkeydown="window.chatKeydown(event)"></textarea><button id="mtl-chat-send" class="btn btn-primary" onclick="window.sendChat()">Send</button></div>
     </div>
   </div>
 </section>
@@ -609,17 +605,10 @@
         <tbody id="users-table-body"></tbody>
       </table>
     </div>
-    <section class="card" style="margin-top:16px; padding:16px" aria-label="Chat invitations">
-      <div class="card-header"><span class="card-title">Chat Invitations</span></div>
-      <p style="font-size:13px; color:#64748b">Chat and group names stay hidden until an administrator invites an employee. Even administrators must invite themselves to see the Chat tab.</p>
-      <label for="mtl-chat-invitation-group" class="form-label">Group</label>
-      <select id="mtl-chat-invitation-group" class="form-select" onchange="window.renderChatInvitations(this.value)">
-        <option value="general">General</option>
-        <option value="maintenance">Maintenance</option>
-        <option value="operations">Operations</option>
-        <option value="management">Management</option>
-      </select>
-      <div id="mtl-chat-invitation-users" class="mtl-chat-invitation-users" aria-live="polite">Open Active Users to manage invitations.</div>
+    <section class="card" style="margin-top:16px; padding:16px" aria-label="Chat access">
+      <div class="card-header"><span class="card-title">Shop Chat Access</span></div>
+      <p style="font-size:13px; color:#64748b">Chat is hidden from employees who have not been granted access. Administrators can grant or revoke access here, including for themselves.</p>
+      <div id="mtl-chat-invitation-users" class="mtl-chat-invitation-users" aria-live="polite">Open Active Users to manage chat access.</div>
       <div id="mtl-chat-invitation-status" role="status" style="font-size:12px; color:#475569"></div>
     </section>
   </div>
