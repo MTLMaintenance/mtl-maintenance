@@ -1,4 +1,4 @@
-import {openChat,closeChat,sendChat,chatKeydown,toggleChatMute,chatAdminMembers} from './chat.js?v=mtl-invite-2';
+import {openChat,closeChat,sendChat,chatKeydown,toggleChatMute,chatAdminMembers} from './chat.js?v=mtl-single-1';
 import { openPartMovement, closePartMovement, updatePartMovementStock, submitPartMovement } from './parts-movements.js';
 import { 
     currentEditingToolId, selectedLoginUser, 
