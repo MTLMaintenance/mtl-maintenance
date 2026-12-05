@@ -3532,3 +3532,71 @@ html {
 .machine-history-parts li { margin:4px 0; overflow-wrap:anywhere; }
 .machine-history-open { margin-top:10px; }
 @media(max-width:600px) { .machine-history-tools select { width:100%; max-width:none; } .machine-history-total { margin-left:0; } }
+
+/* Equipment profile — specification tiles.
+   Match existing light equipment cards instead of dark full-width bars. */
+#panel-machine-profile .os-spec-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 260px));
+    gap: 10px;
+    align-items: start;
+    justify-content: start;
+}
+#panel-machine-profile .spec-card-os {
+    min-width: 0;
+    box-sizing: border-box;
+    background: #f8fafc;
+    color: #172334;
+    border: 1px solid #dce4ef;
+    border-left: 3px solid #3b82f6;
+    border-radius: 9px;
+    padding: 12px 40px 12px 14px;
+    box-shadow: none;
+    transition: background-color .15s ease, border-color .15s ease;
+}
+#panel-machine-profile .spec-card-os:hover {
+    background: #f1f6ff;
+    border-color: #c0d4f5;
+    border-left-color: #3b82f6;
+}
+#panel-machine-profile .spec-card-os label {
+    color: #64748b;
+    font-size: 10px;
+    font-weight: 750;
+    letter-spacing: .045em;
+    line-height: 1.4;
+    margin-bottom: 5px;
+    text-transform: uppercase;
+}
+#panel-machine-profile .spec-card-os b {
+    color: #172334;
+    font-size: 15px;
+    line-height: 1.35;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+    text-overflow: initial;
+    white-space: normal;
+    cursor: pointer;
+}
+#panel-machine-profile .spec-card-os .spec-delete-btn {
+    top: 8px !important;
+    right: 8px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 25px;
+    height: 25px;
+    border-radius: 6px;
+    color: #9f3640 !important;
+    font-size: 15px !important;
+    line-height: 1;
+}
+#panel-machine-profile .spec-card-os .spec-delete-btn:hover {
+    background: #fee2e2 !important;
+    color: #b91c1c !important;
+}
+@media (max-width: 560px) {
+    #panel-machine-profile .os-spec-grid {
+        grid-template-columns: 1fr;
+    }
+}
