@@ -1,3 +1,4 @@
+import {openChat,closeChat,sendChat,chatKeydown,toggleChatMute,chatAdminMembers} from './chat.js?v=mtl-invite-2';
 import { openPartMovement, closePartMovement, updatePartMovementStock, submitPartMovement } from './parts-movements.js';
 import { 
     currentEditingToolId, selectedLoginUser, 
@@ -17,7 +18,7 @@ import { renderPerfectCard, renderWikiSection, openQuickRepairLog, toggleMachine
 import { openTroubleshootModal, selectTroubleshootSymptom } from './troubleshoot.js';
 import { handleLogoClick, openMobileSearch, } from './mobile.js';
 import { handlePhotoUpload, refreshPhotoGrid, viewPhoto, closePhotoViewer, initMarkup, clearMarkup, closeMarkupModal, saveMarkup } from './photos.js';
-import { startApp, loadState, teleportModals, enterApp } from './init.js?v=99';
+import { startApp, loadState, teleportModals, enterApp } from './init.js?v=mtl-invite-2';
 import { handleGlobalSearch, closeSearchResults, locateSearchResult } from './search.js';
 import { showPinLogin, selectUserForLogin, pressPin, verifyUserPin, updatePinDots, backToNames, can, togglePassVis, signOut,doLogin, doRegister,showPending, PERMISSIONS, PERM_LABELS } from './auth.js';
 import { updateLastSeen, updateAvatarPreview, fetchAllProfiles, openProfileModal   } from './profiles.js';
@@ -1098,3 +1099,11 @@ window.sendCriticalObsEmail = sendCriticalObsEmail;
 window.notifyManagers = notifyManagers;
 
 Object.assign(window, { openPartMovement, closePartMovement, updatePartMovementStock, submitPartMovement });
+
+// Group Chat interface bridges
+window.openChat = openChat;
+window.closeChat = closeChat;
+window.sendChat = sendChat;
+window.chatKeydown = chatKeydown;
+window.toggleChatMute = toggleChatMute;
+window.chatAdminMembers = chatAdminMembers;
