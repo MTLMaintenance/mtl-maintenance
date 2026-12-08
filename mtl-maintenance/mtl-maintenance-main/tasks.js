@@ -2,7 +2,8 @@
 import { supabase, persist } from './db.js';
 import { uid, showToast, fmtDate, badge, isOverdue } from './utils.js';
 import { openModal, closeModal } from './ui.js';
-import { logAuditAction } from './admin.js';
+import { logAuditAction } from './admin.js?v=20261208-admin-4';
+import { can } from './auth.js';
 
 // ── SYMPTOM TAGGING: fuzzy auto-merge + admin review queue ──────────────
 // When someone types a custom "Other" symptom, we don't want 50 near-
@@ -334,29 +335,13 @@ export async function toggleChecklistItem(taskId, index) {
 
 // 4. Finalize/Sign-off Logic
 export async function finalizeTask(taskId, currentUser) {
-    const task = window.state.tasks.find(t => t.id === taskId);
-    if (!task || !currentUser) return false;
-    const isManager = currentUser.role === 'admin' || currentUser.role === 'manager';
-    if (task.status === 'Completed') return false;
-    if (task.status === 'Pending Approval' && !isManager) {
-        alert('Only a manager can finalize this task.');
-        return false;
-    }
-    const nextStatus = task.status === 'Pending Approval' ? 'Completed' : 'Pending Approval';
-    const ok = await persist('tasks', 'upsert', { ...task, status: nextStatus });
-    if (!ok) return false;
-    task.status = nextStatus;
-    try {
-        await logAuditAction(nextStatus === 'Completed' ? 'WO Approved' : 'WO Sign-off',
-            `${nextStatus === 'Completed' ? 'Finalized' : 'Tech completed'}: ${task.name}`, currentUser);
-    } catch (error) { console.error('Work order audit log failed:', error); }
-    showToast('Status Updated ✓');
-    if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
-    return true;
+    // All completion paths use the employee's own PIN.
+    return openTaskSignoff(taskId, currentUser);
 }
 
 // 1. Open the PIN Pad for a specific task
 export function openTaskSignoff(taskId, currentUser) {
+    if (!can('canEdit', currentUser)) { showToast('Work order editing permission required'); return false; }
     window.currentTargetTaskId = taskId;
     window.taskPinEntry = "";
     
@@ -364,7 +349,7 @@ export function openTaskSignoff(taskId, currentUser) {
     if (display) display.textContent = "";
     
     const task = window.state.tasks.find(t => t.id === taskId);
-    if (!task) return;
+    if (!task || task.status === 'Completed') return false;
 
     document.getElementById('task-pin-user-name').textContent = currentUser.name;
 
@@ -373,13 +358,13 @@ export function openTaskSignoff(taskId, currentUser) {
     if (rootCauseInput) rootCauseInput.value = '';
 
     if (task.status === 'Pending Approval') {
-        document.getElementById('task-pin-title').textContent = "Manager Approval";
-        document.getElementById('task-pin-instruction').textContent = "Manager PIN required to finalize";
+        document.getElementById('task-pin-title').textContent = "Complete Work Order";
+        document.getElementById('task-pin-instruction').textContent = "Enter your own PIN to complete this work order";
         // Root cause was already captured at tech sign-off — don't ask the manager for it too
         if (rootCauseWrap) rootCauseWrap.style.display = 'none';
     } else {
-        document.getElementById('task-pin-title').textContent = "Technician Sign-off";
-        document.getElementById('task-pin-instruction').textContent = "Enter your PIN to verify work";
+        document.getElementById('task-pin-title').textContent = "Complete Work Order";
+        document.getElementById('task-pin-instruction').textContent = "Enter your PIN to verify and complete work";
         if (rootCauseWrap) rootCauseWrap.style.display = 'block';
     }
 
@@ -405,6 +390,7 @@ export function pressTaskPin(value) {
 export async function verifyTaskPinAction(currentUser) {
     const task = window.state.tasks.find(t => t.id === window.currentTargetTaskId);
     if (!task || !currentUser) { showToast('Work order or user not found'); return false; }
+    if (!can('canEdit', currentUser)) { showToast('Work order editing permission required'); return false; }
     if (task.status === 'Completed') { showToast('This work order is already completed'); return false; }
     if (!window.taskPinEntry || !currentUser.pin_code ||
         String(window.taskPinEntry) !== String(currentUser.pin_code)) {
@@ -416,24 +402,18 @@ export async function verifyTaskPinAction(currentUser) {
     }
     const now = new Date().toISOString();
     const patch = { ...task };
-    if (task.status === 'Pending Approval') {
-        if (currentUser.role !== 'admin' && currentUser.role !== 'manager') {
-            alert('Access Denied: Only a Manager can approve this task.');
-            return false;
-        }
-        patch.status = 'Completed';
-        patch.manager_user_name = currentUser.name;
-        patch.manager_signed_at = now;
-    } else {
-        patch.status = 'Pending Approval';
-        patch.tech_user_name = currentUser.name;
-        patch.tech_signed_at = now;
+    patch.status = 'Completed';
+    // Preserve the original technician signature for legacy pending orders.
+    if (task.status !== 'Pending Approval' || !task.tech_user_name) patch.tech_user_name = currentUser.name;
+    if (task.status !== 'Pending Approval' || !task.tech_signed_at) patch.tech_signed_at = now;
+    if (task.status !== 'Pending Approval') {
         const rootCause = document.getElementById('task-pin-root-cause')?.value.trim() || '';
         if (rootCause) patch.root_cause = rootCause;
     }
     const saved = await persist('tasks', 'upsert', patch);
     if (!saved) return false;
     Object.assign(task, patch);
+    await logAuditAction('WO Completed', `Finalized: ${task.name}`, currentUser);
     if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
     return true;
 }
