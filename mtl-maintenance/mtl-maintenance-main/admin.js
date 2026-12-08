@@ -173,7 +173,7 @@ export function openPermissionsCard(userId) {
     document.body.appendChild(modal);
     modal.style.setProperty('z-index','1000002','important');
     modal.style.display = 'flex';
-    modal.classList.add('open');
+    modal.classList.add('active', 'open');
 }
 
 export function renderPermissionsMatrix() {
