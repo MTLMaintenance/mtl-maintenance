@@ -734,46 +734,25 @@
  
 <!-- ===== MODALS ===== -->
 
- <!-- TASK PIN VERIFICATION MODAL -->
-<div class="modal-backdrop" id="task-pin-modal" style="display:none">
-  <div class="modal" style="max-width:320px; text-align:center">
+ <!-- WORK ORDER COMPLETION MODAL -->
+<div class="modal-backdrop" id="task-complete-modal" style="display:none">
+  <div class="modal" style="max-width:420px; text-align:center">
     <div class="modal-header">
-      <span class="modal-title" id="task-pin-title">Verify PIN</span>
-      <button class="modal-close" onclick="closeModal('task-pin-modal')">✕</button>
+      <span class="modal-title">Complete Work Order</span>
+      <button class="modal-close" onclick="closeModal('task-complete-modal')">✕</button>
     </div>
-    
     <div style="padding:20px">
-      <div id="task-pin-user-name" style="font-weight:bold; font-size:18px; margin-bottom:5px">Tanner</div>
-      <div id="task-pin-instruction" style="font-size:13px; color:var(--text2); margin-bottom:20px">Enter your PIN to sign off</div>
-
-      <!-- Only shown for tech sign-off, not manager approval — see openTaskSignoff() -->
-      <div id="task-pin-root-cause-wrap" style="display:none; text-align:left; margin-bottom:16px">
-        <label class="form-label" style="color: #666 !important;">What fixed it? (optional)</label>
-        <textarea id="task-pin-root-cause" class="form-textarea" placeholder="e.g. Replaced corroded battery terminal" style="height:50px; color: black !important; border: 1px solid #ddd; width:100%;"></textarea>
+      <div style="margin-bottom:16px">Completing as <strong id="task-complete-user-name"></strong></div>
+      <div style="text-align:left; margin-bottom:16px">
+        <label class="form-label" for="task-complete-root-cause">What fixed it? (optional)</label>
+        <textarea id="task-complete-root-cause" class="form-textarea" placeholder="e.g. Replaced corroded battery terminal" style="width:100%; min-height:70px"></textarea>
       </div>
-
-      <!-- Display for entered digits -->
-      <div id="task-pin-display" style="height:30px; font-size:24px; letter-spacing:8px; color:var(--accent); margin-bottom:20px"></div>
-
-      <div class="pin-pad-grid" style="display:grid; grid-template-columns:repeat(3,1fr); gap:10px">
-        <!-- Buttons 1-9 -->
-        <button class="pin-btn" onclick="pressTaskPin('1')">1</button>
-        <button class="pin-btn" onclick="pressTaskPin('2')">2</button>
-        <button class="pin-btn" onclick="pressTaskPin('3')">3</button>
-        <button class="pin-btn" onclick="pressTaskPin('4')">4</button>
-        <button class="pin-btn" onclick="pressTaskPin('5')">5</button>
-        <button class="pin-btn" onclick="pressTaskPin('6')">6</button>
-        <button class="pin-btn" onclick="pressTaskPin('7')">7</button>
-        <button class="pin-btn" onclick="pressTaskPin('8')">8</button>
-        <button class="pin-btn" onclick="pressTaskPin('9')">9</button>
-        <button class="pin-btn" onclick="pressTaskPin('clear')" style="color:var(--danger)">C</button>
-        <button class="pin-btn" onclick="pressTaskPin('0')">0</button>
-        <button class="pin-btn" onclick="verifyTaskPinAction()" style="background:var(--accent); color:white">✓</button>
-      </div>
+      <button class="btn" onclick="closeModal('task-complete-modal')">Cancel</button>
+      <button class="btn btn-primary" id="task-complete-confirm" onclick="completeTaskAction()">Complete Work Order</button>
     </div>
   </div>
 </div>
- 
+
  <!---- PROFILE---->
 <div class="modal-backdrop" id="profile-modal" style="display:none">
   <!-- Force white background and black text for this modal -->
@@ -1935,7 +1914,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script type="module" src="app.js?v=20261208-admin-4"></script>
+<script type="module" src="app.js?v=20261208-wo-nopin-1"></script>
 <script type="module" src="work-order-drafts.js?v=20261205-1"></script>
  
 </body>
