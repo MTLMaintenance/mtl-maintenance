@@ -141,11 +141,39 @@ export function renderUsersTable(state) {
     tableBody.querySelectorAll('[data-admin-perms]').forEach(button => {
         button.addEventListener('click', () => {
             if (!isAdmin()) return showToast('Administrator access required');
-            if (typeof window.openPermissionsCard !== 'function') return showToast('Application update incomplete. Refresh the page.');
-            try { window.openPermissionsCard(button.dataset.adminPerms); }
+            try { openPermissionsCard(button.dataset.adminPerms); }
             catch (error) { console.error(error); showToast('Could not open permissions: ' + error.message); }
         });
     });
+}
+
+export function renderUserPermsList(){
+    const rd=PERMISSIONS[window.editingUserRole]||PERMISSIONS.tech;
+    const list=document.getElementById('user-perms-list');
+    list.innerHTML=Object.entries(PERM_LABELS).filter(([key])=>key!=='canManageUsers').map(([key,label])=>{
+        const value=Object.prototype.hasOwnProperty.call(window.editingPerms,key)?String(window.editingPerms[key]):'inherit';
+        return `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)"><div>${label}<div style="font-size:11px;color:var(--text3)">Role default: ${rd[key]?'Allowed':'Denied'}</div></div><select class="form-select" data-perm="${key}"><option value="inherit" ${value==='inherit'?'selected':''}>Inherit</option><option value="true" ${value==='true'?'selected':''}>Allow</option><option value="false" ${value==='false'?'selected':''}>Deny</option></select></div>`;
+    }).join('');
+    list.querySelectorAll('select').forEach(el=>el.onchange=()=>{if(el.value==='inherit')delete window.editingPerms[el.dataset.perm];else window.editingPerms[el.dataset.perm]=el.value==='true';});
+}
+export function openPermissionsCard(userId) {
+    if (!isAdmin()) return showToast('Administrator access required');
+    const user=(window.state?.users_list_cache||[]).find(u=>String(u.id)===String(userId));
+    if(!user)return showToast('User not found. Refresh the user list.');
+    if(user.role==='admin')return showToast('Administrators have full permissions');
+    window.editingUserId=userId;
+    window.editingUserRole=user.role||'tech';
+    window.editingPerms={...(user.permissions||{})};
+    delete window.editingPerms.canManageUsers;
+    document.getElementById('user-perms-title').textContent='Perms: '+(user.full_name||user.username);
+    document.getElementById('user-perms-role').textContent=window.editingUserRole.toUpperCase();
+    renderUserPermsList();
+    const modal = document.getElementById('user-perms-modal');
+    if (!modal) throw new Error('Permissions popup missing from page');
+    document.body.appendChild(modal);
+    modal.style.setProperty('z-index','1000002','important');
+    modal.style.display = 'flex';
+    modal.classList.add('open');
 }
 
 export function renderPermissionsMatrix() {
@@ -218,9 +246,7 @@ export function resetUserPerms() {
     window.editingPerms = {}; 
     
     // Redraw the list in the modal
-    if (typeof window.renderUserPermsList === 'function') {
-        window.renderUserPermsList();
-    }
+    renderUserPermsList();
 }
 
 export function openUserPermissions(userId) {
