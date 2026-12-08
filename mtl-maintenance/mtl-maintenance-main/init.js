@@ -3,7 +3,7 @@ window.renderChatInvitations = renderChatInvitations;
 // init.js - Application Bootstrapping
 import { setSyncStatus, validateSession } from './db.js';
 import { fetchAllProfiles } from './profiles.js';
-import { showPinLogin } from './auth.js';
+import { showPinLogin, loadRolePermissions } from './auth.js';
 
 console.log("🚀 System Loader: init.js Version 3.0 Booting...");
 
@@ -95,6 +95,7 @@ export async function startApp() {
 
 export async function enterApp(currentUser, state, canFunc, options = {}) {
   console.log("Building application interface...");
+  await loadRolePermissions();
 
   // PIN/password login enters here without a preloaded state; session restore
   // already loaded everything in startApp(), so avoid downloading it twice.
