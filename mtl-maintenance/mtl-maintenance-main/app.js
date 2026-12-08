@@ -34,7 +34,7 @@ import { openPermissionsCard, renderUserPermsList, isAdmin, promptResetPin, togg
 import { deleteDoc, openDocDetail, saveDoc, openEditDocModal, handleDocUpload, renderDocsList, renderComponentDocPicker } from './docs.js';
 import { fetchTools, saveTool, deleteTool, addToolNote, deleteToolObservation, handleWishAction, editToolObservation, processReview, handleWishApproval, handleWishDenial, renderTools, renderWishlist, renderDeniedList,resetToolForm, editTool, renderToolObsList, saveWishRequest, renderToolDeniedHistory, receiveOrderedTool,deleteWishItem,openWishDetailCard,toggleToolStatus,renderToolWishlist, receiveTool, filterToolInventory, prepareNewWish, remindToolWish, reviewToolWish } from './tools.js?v=20261010-2';
 import { openAddPart, resetPartForm, editPart, savePart, deletePart, addPartToTask, removePartUsage, updateDashboardParts,addPartToWO,  editConsumable, saveConsumable,openSupplierDetail, deleteInvoice, openPartsCatalog,handleInvoiceDrop, viewInvoicePhoto, deleteConsumable  } from './inventory.js';
-import { renderTasksTable, saveTask, toggleChecklistItem, finalizeTask, openTaskSignoff, pressTaskPin, verifyTaskPinAction, addTaskCheckItem, addTaskComment, deleteTaskComment, deleteChecklistItem,deleteTask,addPartToActiveTask,switchPartsTab,updateTotalCostDisplay,startJobWorkflow,resetTaskForm, toggleSymptomOther, resolveCustomSymptom, populateSymptomDropdown  } from './tasks.js?v=20261208-admin-4';
+import { renderTasksTable, saveTask, toggleChecklistItem, finalizeTask, openTaskSignoff, completeTaskAction, addTaskCheckItem, addTaskComment, deleteTaskComment, deleteChecklistItem,deleteTask,addPartToActiveTask,switchPartsTab,updateTotalCostDisplay,startJobWorkflow,resetTaskForm, toggleSymptomOther, resolveCustomSymptom, populateSymptomDropdown  } from './tasks.js?v=20261208-wo-nopin-1';
 import { updateMetrics, renderEquipListDash, renderSchedDash, getAdaptivePrediction, renderRecentTasks,renderSchedule,renderDashboardObs,renderRecentObsDash,refreshDashboard } from './dashboard.js';
 import { renderCalendar, triggerAddEntryFromCal, deleteSched, calDayClick, switchCalendarView, setCalEntryType, toggleRecurFields, saveCalendarEntry } from './calendar.js'
 import { exportEquipmentCSV, exportFullDatabase, exportHealthCSV, printQRCode, printMachineHistory } from './reports.js';
@@ -543,7 +543,6 @@ window.removePartUsage = (usageId, taskId) => {
 window.openTaskDetail = function(id) { openTaskDetail(id, window.state); };
 window.editPart = (id) => editPart(id, state);
 window.openTaskSignoff = (id) => openTaskSignoff(id, window.currentUser);
-window.pressTaskPin = pressTaskPin;
 window.triggerAddEntryFromCal = () => triggerAddEntryFromCal(window.lastClickedDate);
 window.deleteSched = deleteSched;
 
@@ -564,10 +563,10 @@ window.calToday = () => {
 };
 
 
-window.verifyTaskPinAction = () => {
-    verifyTaskPinAction(window.currentUser).then(success => {
+window.completeTaskAction = () => {
+    completeTaskAction(window.currentUser).then(success => {
         if(success) {
-            closeModal('task-pin-modal');
+            closeModal('task-complete-modal');
             if (typeof window.renderTasksTable === 'function') window.renderTasksTable();
             if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
             closeModal('detail-modal');
