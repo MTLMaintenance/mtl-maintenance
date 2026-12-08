@@ -3,59 +3,56 @@ import { supabase } from './db.js';
 import { showToast } from './utils.js';
 import { PERM_LABELS, PERMISSIONS } from './auth.js';
 
-// 1. Approve a User (Merged version of your duplicates)
-export async function approveUser(id) {
-    try {
-        const { error } = await supabase
-            .from('profiles')
-            .update({ status: 'approved' })
-            .eq('id', id);
-
-        if (error) throw error;
-
-        showToast('User approved ✓');
-        
-        // This triggers a UI refresh if the function exists in your main file
-        if (typeof renderAdminPanel === 'function') renderAdminPanel();
-        if (typeof window.renderUsersTable === 'function') window.renderUsersTable();
-        
-    } catch (e) {
-        console.error("Approval error:", e);
-        showToast("Failed to approve user");
-    }
+// Administrative writes are checked by the server RPC; never queue offline.
+export const isAdmin = () => window.currentUser?.role === 'admin' && window.currentUser?.status === 'approved';
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const validId = id => /^[a-zA-Z0-9_-]+$/.test(String(id));
+async function adminRPC(name,args) {
+    if (!isAdmin()) throw new Error('Administrator access required');
+    const token = localStorage.getItem('mp_session_token');
+    if (!token) throw new Error('Sign in again');
+    const {error} = await supabase.rpc(name,{p_token:token,...args});
+    if (error) throw error;
 }
-
-// 2. Deny/Block a User
+async function mutate(id, action, payload={}, message='User updated') {
+    try {
+        if (!validId(id)) throw new Error('Invalid user');
+        await adminRPC('mtl_admin_user_change',{p_id:String(id),p_action:action,p_payload:payload});
+        showToast(message);
+        await renderAdminPanel();
+        if (window.renderChatInvitations && document.getElementById('admin-users')?.style.display !== 'none') window.renderChatInvitations();
+        return true;
+    } catch(e) { showToast('Failed: '+e.message); return false; }
+}
+export async function approveUser(id) { return mutate(id,'approve',{},'User approved'); }
 export async function denyUser(id) {
-    if (!confirm("Are you sure you want to deny this request?")) return;
-    try {
-        await supabase.from('profiles').update({ status: 'denied' }).eq('id', id);
-        showToast('Access denied');
-        if (typeof renderAdminPanel === 'function') renderAdminPanel();
-    } catch (e) { console.error(e); }
+    if (confirm('Suspend or deny this account? Existing sessions will be revoked.')) return mutate(id,'deny',{},'Access denied');
 }
-
-// 3. Delete a User Permanently
 export async function deleteUser(id) {
-    if (!confirm('Permanently delete this user? This cannot be undone.')) return;
-
+    if (confirm('Permanently delete this user? This cannot be undone.')) return mutate(id,'delete',{},'User removed');
+}
+export async function promptResetPin(id) {
+    if (!isAdmin()) return;
+    const pin = prompt('New PIN (4–10 digits):');
+    if (pin === null) return;
+    if (!/^\d{4,10}$/.test(pin)) return showToast('PIN must contain 4–10 digits');
+    if (prompt('Confirm new PIN:') !== pin) return showToast('PINs do not match');
+    if (await mutate(id,'pin',{pin},'PIN reset; sessions revoked') && String(id) === String(window.currentUser?.id)) window.signOut();
+}
+export async function toggleRolePermission(role,key,value) {
     try {
-        const { error } = await supabase.from('profiles').delete().eq('id', id);
-        if (error) throw error;
-        
-        showToast('User removed');
-        if (typeof window.renderUsersTable === 'function') window.renderUsersTable();
-    } catch (e) {
-        console.error("Delete error:", e);
-        showToast("Failed to delete user");
-    }
+        await adminRPC('mtl_admin_role_permission',{p_role:role,p_key:key,p_value:value});
+        if (!await window.loadRolePermissions()) throw new Error("Saved, but refresh failed; reload the page");
+        showToast('Role permission saved');
+    } catch(e) { showToast('Failed: '+e.message); }
+    renderPermissionsMatrix();
 }
 
 // 4. Audit Logging (Used for tracking who did what)
 export async function logAuditAction(action, details, currentUser) {
     try {
         await supabase.from('audit_logs').insert({
-            user_name: currentUser?.name || 'System',
+            user_name: (currentUser || window.currentUser)?.name || 'System',
             action: action,
             details: details,
             created_at: new Date().toISOString()
@@ -94,46 +91,54 @@ export async function autoCleanupAuditLogs() {
     } catch (e) { console.error("Cleanup failed", e); }
 }
 export function populateAdminUserSelect() {
+    if (!isAdmin()) return;
     const select = document.getElementById('role-user-select');
     if (!select) return;
 
     const users = window.state.users_list_cache || [];
     
     let html = '<option value="">-- Select User --</option>';
-    users.forEach(u => {
-        html += `<option value="${u.id}">${u.full_name || u.username}</option>`;
+    users.filter(u => u.status === "approved" && validId(u.id)).forEach(u => {
+        html += `<option value="${u.id}">${esc(u.full_name || u.username)}</option>`;
     });
     
+    const previous = select.value;
     select.innerHTML = html;
+    select.value = previous;
+    syncAdminRoleSelects(window.state);
 }
 
 export function renderUsersTable(state) {
+    if (!isAdmin()) return;
     const tableBody = document.getElementById('users-table-body');
     if (!tableBody) return;
 
     // Every caller invokes this as window.renderUsersTable() with no argument,
     // so fall back to the global state (same pattern as populateAdminUserSelect).
     const s = state || window.state || {};
-    const active = (s.users_list_cache || []).filter(p => p.status === 'approved');
+    const active = (s.users_list_cache || []).filter(p => p.status === 'approved' && validId(p.id));
     const rc = { 'admin': 'bd', 'manager': 'bw', 'tech': 'bi', 'viewer': 'bg' };
     
     tableBody.innerHTML = active.map(p => `
         <tr>
-            <td><b>${p.full_name || p.username}</b>${p.group_tag ? ` <span class="badge bi" style="font-size:10px;">${p.group_tag}</span>` : ''}</td>
-            <td>${p.username || '—'}</td>
-            <td><span class="badge ${rc[p.role] || 'bg'}">${p.role || 'tech'}</span></td>
+            <td><b>${esc(p.full_name || p.username)}</b>${p.group_tag ? ` <span class="badge bi" style="font-size:10px;">${esc(p.group_tag)}</span>` : ''}</td>
+            <td>${esc(p.username || '—')}</td>
+            <td><span class="badge ${rc[p.role] || 'bg'}">${esc(p.role || 'tech')}</span></td>
             <td><span class="badge bs">Approved</span></td>
             <td>
               <div class="flex-gap-5">
                 <button class="btn-secondary btn-sm" onclick="window.promptResetPin('${p.id}')">🔑 PIN</button>
                 <button class="btn-secondary btn-sm" onclick="window.openPermissionsCard('${p.id}')">🛡️ Perms</button>
-                <button class="btn-danger btn-sm" onclick="window.deleteUser('${p.id}')">Delete</button>
+                <button class="btn-secondary btn-sm" onclick="window.unlockUser('${p.id}')">Unlock</button>
+                <button class="btn-danger btn-sm" onclick="window.denyUser('${p.id}')" ${String(p.id)===String(window.currentUser?.id)?'disabled':''}>Suspend</button>
+                <button class="btn-danger btn-sm" onclick="window.deleteUser('${p.id}')" ${String(p.id)===String(window.currentUser?.id)?'disabled':''}>Delete</button>
               </div>
             </td>
         </tr>`).join('');
 }
 
 export function renderPermissionsMatrix() {
+    if (!isAdmin()) return;
     const container = document.getElementById('permissions-table-body');
     if (!container) return;
 
@@ -145,7 +150,7 @@ export function renderPermissionsMatrix() {
             <td style="padding:10px; font-weight:500; border-bottom:1px solid #eee;">${label}</td>
             ${roles.map(role => `
                 <td style="text-align:center; border-bottom:1px solid #eee;">
-                    ${role === 'admin' ? '✅' : `
+                    ${role === 'admin' ? '✅' : key === 'canManageUsers' ? '—' : `
                         <input type="checkbox" 
                                ${PERMISSIONS[role][key] ? 'checked' : ''} 
                                onchange="window.togglePermission('${role}','${key}',this.checked)"
@@ -170,7 +175,7 @@ export function syncAdminRoleSelects(state) {
     const userId = document.getElementById('role-user-select')?.value;
     if (!userId) return;
 
-    const profile = state.users_list_cache.find(u => u.username === userId || u.id === userId);
+    const profile = (state || window.state).users_list_cache.find(u => u.username === userId || u.id === userId);
     if (profile) {
         const roleEl = document.getElementById('role-select');
         const groupEl = document.getElementById('group-select');
@@ -179,70 +184,23 @@ export function syncAdminRoleSelects(state) {
     }
 }
 
-export async function changeUserRole(renderUsersTableFunc, state) {
-  const userId = document.getElementById('role-user-select').value;
-  const newRole = document.getElementById('role-select').value;
-  const newGroup = document.getElementById('group-select')?.value || '';
-
-  if (!userId) return showToast("Select a user first");
-
-  try {
-    await window._mpdb.from('profiles').update({ role: newRole, group_tag: newGroup || null }).eq('id', userId);
-    showToast("User updated ✓");
-    renderUsersTableFunc(state);
-  } catch(e) { showToast("Failed to update"); }
+export async function changeUserRole() {
+    const id = document.getElementById('role-user-select').value;
+    if (!id) return showToast('Select a user first');
+    const role = document.getElementById('role-select').value;
+    const group = document.getElementById('group-select').value.trim();
+    if (!['admin','manager','tech','viewer'].includes(role)) return showToast('Select a valid role');
+    if (role === 'admin' && !confirm('Grant full administrator access?')) return;
+    await mutate(id,'role',{role,group},'Role and group updated');
 }
-
-export async function resetUserPassword(userId, userName) {
-  const newPass = prompt('Set a new password for ' + userName + ':');
-  if(!newPass || newPass.trim().length < 4) return;
-  
-  const confirm2 = prompt('Confirm new password:');
-  if(newPass !== confirm2) return alert("Passwords do not match");
-
-  try {
-    const hashed = await window.hashPassword(newPass.trim());
-    await window._mpdb.from('profiles').update({ password_hash: hashed }).eq('id', userId);
-    showToast(userName + ' password reset ✓');
-  } catch(e) { showToast('Failed'); }
-}
-
-export async function unlockUser(userId, userName) {
-  try {
-    await window._mpdb.from('profiles').update({ 
-        login_attempts: 0, 
-        locked_until: null 
-    }).eq('id', userId);
-    showToast(userName + ' unlocked ✓');
-  } catch(e) { showToast('Failed to unlock'); }
-}
-
+export async function resetUserPassword(id) { return promptResetPin(id); }
+export async function unlockUser(id) { return mutate(id,'unlock',{},'User unlocked'); }
 export async function saveUserPerms() {
-    // These variables need to be global or accessible via state
-    const userId = window.editingUserId; 
-    const perms = window.editingPerms;
-
-    if (!userId) return;
-
-    try {
-        const { error } = await supabase
-            .from('profiles')
-            .update({ permissions: perms })
-            .eq('id', userId);
-
-        if (error) throw error;
-
-        window.showToast("Permissions updated ✓");
-        window.closeModal('user-perms-modal');
-        
-        // Refresh the user table to show changes
-        if (typeof window.renderUsersTable === 'function') window.renderUsersTable();
-    } catch (e) {
-        alert("Error saving: " + e.message);
-    }
+    if (!window.editingUserId) return;
+    if (await mutate(window.editingUserId,'permissions',{permissions:window.editingPerms},'Permissions updated')) window.closeModal('user-perms-modal');
 }
-
 export function resetUserPerms() {
+    if (!isAdmin()) return;
     if (!confirm("Reset this user to default role permissions?")) return;
     
     // Clear the custom overrides
@@ -255,6 +213,7 @@ export function resetUserPerms() {
 }
 
 export function openUserPermissions(userId) {
+    if (!isAdmin()) return;
     console.log("Opening permissions for User ID:", userId);
 
     // 1. Find the Permissions Panel and Show it
@@ -284,12 +243,14 @@ export function openUserPermissions(userId) {
 }
 
 export async function renderAdminPanel(){
+  if (!isAdmin()) return;
   try {
-    const { data: profiles } = await window._mpdb.from('profiles').select('*').order('created_at',{ascending:false});
+    const { data: profiles, error } = await window._mpdb.from('profiles').select('id,username,full_name,role,status,group_tag,permissions,created_at').order('created_at',{ascending:false});
+    if (error) throw error;
     if (!profiles) return;
     
-    const pending = profiles.filter(p => p.status === 'pending');
-    const denied = profiles.filter(p => p.status === 'denied');
+    const pending = profiles.filter(p => p.status === 'pending' && validId(p.id));
+    const denied = profiles.filter(p => p.status === 'denied' && validId(p.id));
 
     // Nothing else populates this cache, but renderUsersTable(), populateAdminUserSelect(),
     // and syncAdminRoleSelects() all read from it — so build it here from the same fetch.
@@ -309,6 +270,7 @@ export async function renderAdminPanel(){
         deniedList.innerHTML = denied.map(p => `
           <div class="parts-row">
             <div style="flex:1"><b>${p.full_name}</b> (${p.username})</div>
+            <button class="btn btn-success btn-sm" onclick="window.approveUser('${p.id}')">Reinstate</button>
             <button class="btn btn-danger btn-sm" onclick="window.deleteUser('${p.id}')">Delete</button>
           </div>`).join('') || 'No denied requests';
     }
@@ -316,10 +278,11 @@ export async function renderAdminPanel(){
     // Call user table render to fill the rest
     if (typeof window.renderUsersTable === 'function') window.renderUsersTable();
 
+    populateAdminUserSelect();
     // Keep the Symptoms tab badge fresh too, even before that tab is opened
     await ensureCustomSymptomsLoadedAdmin();
     updateSymptomReviewBadge();
-  } catch(e){ console.error(e); }
+  } catch(e){ console.error(e); showToast("Could not refresh users: "+e.message); }
 }
 
 // ── SYMPTOM REVIEW QUEUE ─────────────────────────────────────────────
@@ -402,6 +365,7 @@ export async function renderSymptomReview() {
 // Approves a pending custom symptom as its own standalone category —
 // it stays as-is and future similar text will fuzzy-match onto it.
 export async function approveCustomSymptom(id) {
+    if (!isAdmin()) return;
     const entry = (window.state.customSymptoms || []).find(c => c.id === id);
     if (!entry) return;
 
@@ -422,6 +386,7 @@ export async function approveCustomSymptom(id) {
 // Merges a pending custom symptom into an existing category — relabels
 // every task that used the old text so historical data stays consistent.
 export async function mergeCustomSymptom(id) {
+    if (!isAdmin()) return;
     const entry = (window.state.customSymptoms || []).find(c => c.id === id);
     if (!entry) return;
 
