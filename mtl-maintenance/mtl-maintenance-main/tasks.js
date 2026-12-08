@@ -333,89 +333,51 @@ export async function toggleChecklistItem(taskId, index) {
     }
 }
 
-// 4. Finalize/Sign-off Logic
+// 4. Work order completion (authenticated employee, no additional PIN)
 export async function finalizeTask(taskId, currentUser) {
-    // All completion paths use the employee's own PIN.
     return openTaskSignoff(taskId, currentUser);
 }
 
-// 1. Open the PIN Pad for a specific task
 export function openTaskSignoff(taskId, currentUser) {
-    if (!can('canEdit', currentUser)) { showToast('Work order editing permission required'); return false; }
-    window.currentTargetTaskId = taskId;
-    window.taskPinEntry = "";
-    
-    const display = document.getElementById('task-pin-display');
-    if (display) display.textContent = "";
-    
-    const task = window.state.tasks.find(t => t.id === taskId);
+    if (!currentUser || !can('canEdit', currentUser)) { showToast('Work order editing permission required'); return false; }
+    const task = window.state.tasks.find(t => String(t.id) === String(taskId));
     if (!task || task.status === 'Completed') return false;
-
-    document.getElementById('task-pin-user-name').textContent = currentUser.name;
-
-    const rootCauseWrap = document.getElementById('task-pin-root-cause-wrap');
-    const rootCauseInput = document.getElementById('task-pin-root-cause');
-    if (rootCauseInput) rootCauseInput.value = '';
-
-    if (task.status === 'Pending Approval') {
-        document.getElementById('task-pin-title').textContent = "Complete Work Order";
-        document.getElementById('task-pin-instruction').textContent = "Enter your own PIN to complete this work order";
-        // Root cause was already captured at tech sign-off — don't ask the manager for it too
-        if (rootCauseWrap) rootCauseWrap.style.display = 'none';
-    } else {
-        document.getElementById('task-pin-title').textContent = "Complete Work Order";
-        document.getElementById('task-pin-instruction').textContent = "Enter your PIN to verify and complete work";
-        if (rootCauseWrap) rootCauseWrap.style.display = 'block';
-    }
-
-    // Force the PIN modal to sit on top of the detail modal
-    const pinModal = document.getElementById('task-pin-modal');
-    if (pinModal) pinModal.style.display = 'flex';
-}
-
-
-export function pressTaskPin(value) {
-    if (!window.taskPinEntry) window.taskPinEntry = '';
-    if (value === 'clear') {
-        window.taskPinEntry = '';
-    } else if (window.taskPinEntry.length < 10) {
-        window.taskPinEntry += String(value);
-    }
-
-    const display = document.getElementById('task-pin-display');
-    if (display) display.textContent = '●'.repeat(window.taskPinEntry.length);
-}
-
-// 2. Verify the PIN typed for the task
-export async function verifyTaskPinAction(currentUser) {
-    const task = window.state.tasks.find(t => t.id === window.currentTargetTaskId);
-    if (!task || !currentUser) { showToast('Work order or user not found'); return false; }
-    if (!can('canEdit', currentUser)) { showToast('Work order editing permission required'); return false; }
-    if (task.status === 'Completed') { showToast('This work order is already completed'); return false; }
-    if (!window.taskPinEntry || !currentUser.pin_code ||
-        String(window.taskPinEntry) !== String(currentUser.pin_code)) {
-        alert('Incorrect PIN for ' + currentUser.name);
-        window.taskPinEntry = '';
-        const display = document.getElementById('task-pin-display');
-        if (display) display.textContent = '';
-        return false;
-    }
-    const now = new Date().toISOString();
-    const patch = { ...task };
-    patch.status = 'Completed';
-    // Preserve the original technician signature for legacy pending orders.
-    if (task.status !== 'Pending Approval' || !task.tech_user_name) patch.tech_user_name = currentUser.name;
-    if (task.status !== 'Pending Approval' || !task.tech_signed_at) patch.tech_signed_at = now;
-    if (task.status !== 'Pending Approval') {
-        const rootCause = document.getElementById('task-pin-root-cause')?.value.trim() || '';
-        if (rootCause) patch.root_cause = rootCause;
-    }
-    const saved = await persist('tasks', 'upsert', patch);
-    if (!saved) return false;
-    Object.assign(task, patch);
-    await logAuditAction('WO Completed', `Finalized: ${task.name}`, currentUser);
-    if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
+    window.currentTargetTaskId = task.id;
+    document.getElementById('task-complete-user-name').textContent = currentUser.name;
+    document.getElementById('task-complete-root-cause').value = task.root_cause || '';
+    document.getElementById('task-complete-modal').style.display = 'flex';
     return true;
+}
+
+let completingTask = false;
+export async function completeTaskAction(currentUser) {
+    if (completingTask) return false;
+    const task = window.state.tasks.find(t => t.id === window.currentTargetTaskId);
+    if (!task || !currentUser || !can('canEdit', currentUser)) { showToast('Work order editing permission required'); return false; }
+    if (task.status === 'Completed') { showToast('This work order is already completed'); return false; }
+    completingTask = true;
+    const button = document.getElementById('task-complete-confirm');
+    if (button) button.disabled = true;
+    try {
+        const patch = { ...task, status: 'Completed' };
+        if (task.status !== 'Pending Approval' || !task.tech_user_name) patch.tech_user_name = currentUser.name;
+        if (task.status !== 'Pending Approval' || !task.tech_signed_at) patch.tech_signed_at = new Date().toISOString();
+        const rootCause = document.getElementById('task-complete-root-cause')?.value.trim() || '';
+        if (rootCause) patch.root_cause = rootCause;
+        const saved = await persist('tasks', 'upsert', patch);
+        if (!saved) { showToast('Unable to save work order'); return false; }
+        Object.assign(task, patch);
+        await logAuditAction('WO Completed', `Finalized: ${task.name}`, currentUser);
+        if (typeof window.refreshDashboard === 'function') window.refreshDashboard();
+        return true;
+    } catch (error) {
+        console.error('Work order completion failed', error);
+        showToast('Work order completion failed');
+        return false;
+    } finally {
+        completingTask = false;
+        if (button) button.disabled = false;
+    }
 }
 
 // 3. Add a new step to a checklist
