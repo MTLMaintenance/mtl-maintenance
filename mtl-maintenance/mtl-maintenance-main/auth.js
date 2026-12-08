@@ -44,7 +44,7 @@ export async function showPinLogin() {
     list.innerHTML = '<div style="color:white; grid-column:span 2;">Loading names...</div>';
 
     try {
-        const { data: users, error } = await supabase.from('profiles').select('*');
+        const { data: users, error } = await supabase.from('profiles').select('id,username,full_name,status').eq('status','approved');
         if (error) throw error;
 
         list.innerHTML = '';
@@ -57,7 +57,7 @@ export async function showPinLogin() {
             const name = user.full_name || user.username;
             const card = document.createElement('div');
             card.style.cssText = "background: rgba(255,255,255,0.1); border: 1px solid white; color: white; padding: 15px; border-radius: 10px; text-align: center; cursor: pointer;";
-            card.innerHTML = name;
+            card.textContent = name;
             card.onclick = () => selectUserForLogin(user);
             list.appendChild(card);
         });
@@ -101,14 +101,17 @@ export async function verifyUserPin() {
         .from('profiles')
         .select('*')
         .eq('id', window.selectedLoginUser.id)
+        .eq('status','approved')
         .eq('pin_code', window.enteredPin)
         .single();
 
-    if (data) {
+    if (data && (!data.locked_until || new Date(data.locked_until) <= new Date())) {
         console.log("PIN Correct! Setting user...");
         window.currentUser = { ...data, name: data.full_name || data.username };
-        localStorage.setItem('mp_session', JSON.stringify(window.currentUser));
-        await createSession(data.username, data.id);
+        delete window.currentUser.pin_code;
+        delete window.currentUser.password_hash;
+        try { await createSession(data.username, data.id); } catch(e) { window.currentUser=null; alert('Could not create session. Try again.'); return; }
+        window.enteredPin='';
 
         // 2. Run success logic
         if (typeof applyUserPreferences === 'function') applyUserPreferences(window.currentUser);
@@ -164,9 +167,20 @@ export function backToNames() {
     if (pendingView) pendingView.style.display = 'none';
 }
 
+const DEFAULT_PERMISSIONS = JSON.parse(JSON.stringify(PERMISSIONS));
+export async function loadRolePermissions() {
+  const {data,error}=await supabase.rpc('mtl_role_permissions_read');
+  if(error) { console.warn('Role defaults unavailable:',error.message); for(const role of ['manager','tech','viewer']) for(const key of Object.keys(PERMISSIONS[role])) PERMISSIONS[role][key]=false; return false; }
+  for(const role of ['manager','tech','viewer']) Object.assign(PERMISSIONS[role],DEFAULT_PERMISSIONS[role]);
+  for(const row of data||[]) if(['manager','tech','viewer'].includes(row.role) && Object.hasOwn(PERM_LABELS,row.permission) && row.permission!=='canManageUsers') PERMISSIONS[row.role][row.permission]=row.allowed===true;
+  return true;
+}
+window.loadRolePermissions=loadRolePermissions;
 export function can(permission, currentUser) {
-  if (!currentUser) return false;
+  if (!currentUser || currentUser.status !== "approved") return false;
   const role = (currentUser.role || 'viewer').toLowerCase();
+  if (role === 'admin') return !!PERMISSIONS.admin[permission];
+  if (permission === 'canManageUsers') return false;
   const defaults = PERMISSIONS[role] || PERMISSIONS.viewer;
   const overrides = currentUser.permissions && typeof currentUser.permissions === 'object'
     ? currentUser.permissions
@@ -252,7 +266,7 @@ export async function doLogin() {
     if (profile.status==='pending') { showErr('Your account is pending admin approval.'); btn.textContent='Sign In'; btn.disabled=false; return; }
     if (profile.status==='denied') { showErr('Access denied. Contact your administrator.'); btn.textContent='Sign In'; btn.disabled=false; return; }
 
-    const isAdmin = username.toLowerCase() === ADMIN_USERNAME.toLowerCase();
+    const isAdmin = profile.role === "admin";
     window.currentUser = {
       ...profile,
       name: profile.full_name || username,
