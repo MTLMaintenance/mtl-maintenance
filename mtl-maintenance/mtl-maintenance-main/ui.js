@@ -28,6 +28,7 @@ export function closeModal(id) {
 
 export function showPanel(id) {
     // Nav visibility is not a security boundary; database RPCs enforce access.
+    if (id === 'admin' && (window.currentUser?.role !== 'admin' || window.currentUser?.status !== 'approved')) return;
     if (id === 'chat' && !window.__mtlChatAuthorized) return;
     console.log("🖥️ Opening Room:", id);
     
@@ -202,7 +203,8 @@ export function switchPartsSubTab(tab) {
     if (activeBtn) activeBtn.classList.add('active');
 }
 
-export function switchAdminTab(tab, btn) {
+export async function switchAdminTab(tab, btn) {
+  if (window.currentUser?.role !== "admin" || window.currentUser?.status !== "approved") return;
   document.querySelectorAll('[id^="admin-"]').forEach(el => el.style.display = 'none');
   const target = document.getElementById('admin-' + tab);
   if (target) target.style.display = 'block';
@@ -212,7 +214,8 @@ export function switchAdminTab(tab, btn) {
   // Switching to a tab reveals its container, but nothing populates the
   // container itself unless we trigger the right render here.
   if (tab === 'approvals' && typeof window.renderAdminPanel === 'function') window.renderAdminPanel();
-  if (tab === 'users' && typeof window.renderUsersTable === 'function') window.renderUsersTable();
+  if (['users','permissions'].includes(tab)) await window.renderAdminPanel();
+  if (tab === 'permissions') await window.loadRolePermissions();
   if (tab === 'users' && typeof window.renderChatInvitations === 'function') window.renderChatInvitations();
   if (tab === 'permissions' && typeof window.renderPermissionsMatrix === 'function') window.renderPermissionsMatrix();
   if (tab === 'permissions' && typeof window.populateAdminUserSelect === 'function') window.populateAdminUserSelect();
