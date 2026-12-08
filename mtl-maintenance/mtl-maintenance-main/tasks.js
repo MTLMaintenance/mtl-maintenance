@@ -345,7 +345,8 @@ export function openTaskSignoff(taskId, currentUser) {
     window.currentTargetTaskId = task.id;
     document.getElementById('task-complete-user-name').textContent = currentUser.name;
     document.getElementById('task-complete-root-cause').value = task.root_cause || '';
-    document.getElementById('task-complete-modal').style.display = 'flex';
+    closeModal('detail-modal');
+    openModal('task-complete-modal');
     return true;
 }
 
