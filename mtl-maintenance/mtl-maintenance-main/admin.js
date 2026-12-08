@@ -32,7 +32,7 @@ export async function deleteUser(id) {
     if (confirm('Permanently delete this user? This cannot be undone.')) return mutate(id,'delete',{},'User removed');
 }
 export async function promptResetPin(id) {
-    if (!isAdmin()) return;
+    if (!isAdmin()) return showToast('Administrator access required');
     const pin = prompt('New PIN (4–10 digits):');
     if (pin === null) return;
     if (!/^\d{4,10}$/.test(pin)) return showToast('PIN must contain 4–10 digits');
@@ -127,14 +127,25 @@ export function renderUsersTable(state) {
             <td><span class="badge bs">Approved</span></td>
             <td>
               <div class="flex-gap-5">
-                <button class="btn-secondary btn-sm" onclick="window.promptResetPin('${p.id}')">🔑 PIN</button>
-                <button class="btn-secondary btn-sm" onclick="window.openPermissionsCard('${p.id}')">🛡️ Perms</button>
+                <button class="btn-secondary btn-sm" type="button" data-admin-pin="${p.id}">🔑 PIN</button>
+                <button class="btn-secondary btn-sm" type="button" data-admin-perms="${p.id}">🛡️ Perms</button>
                 <button class="btn-secondary btn-sm" onclick="window.unlockUser('${p.id}')">Unlock</button>
                 <button class="btn-danger btn-sm" onclick="window.denyUser('${p.id}')" ${String(p.id)===String(window.currentUser?.id)?'disabled':''}>Suspend</button>
                 <button class="btn-danger btn-sm" onclick="window.deleteUser('${p.id}')" ${String(p.id)===String(window.currentUser?.id)?'disabled':''}>Delete</button>
               </div>
             </td>
         </tr>`).join('');
+    tableBody.querySelectorAll('[data-admin-pin]').forEach(button => {
+        button.addEventListener('click', () => promptResetPin(button.dataset.adminPin));
+    });
+    tableBody.querySelectorAll('[data-admin-perms]').forEach(button => {
+        button.addEventListener('click', () => {
+            if (!isAdmin()) return showToast('Administrator access required');
+            if (typeof window.openPermissionsCard !== 'function') return showToast('Application update incomplete. Refresh the page.');
+            try { window.openPermissionsCard(button.dataset.adminPerms); }
+            catch (error) { console.error(error); showToast('Could not open permissions: ' + error.message); }
+        });
+    });
 }
 
 export function renderPermissionsMatrix() {
