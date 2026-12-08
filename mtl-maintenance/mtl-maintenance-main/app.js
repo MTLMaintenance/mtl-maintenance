@@ -30,7 +30,7 @@ import { uid, fmtDate, isOverdue, badge, showToast, equipName, supplierName, com
 import { supabase, persist, setSyncStatus, createSession, validateSession, destroySession,syncOfflineQueue,SUPABASE_URL, SUPABASE_KEY, } from './db.js';
 import { openModal, closeModal, showPanel, switchTab, refreshAllDropdowns, showMobileZerkCard, closeMobileZerkCard,switchDetailTab,populateSelects, switchAdminTab, adjustMobileLayout, initLazyImages,switchToolTab, switchWOTab, switchTaskTab, switchToolModalTab, switchPartsSubTab, fetchConsumables } from './ui.js';
 import {  healthColor, calcHealth, getLastService, updateEquipStatus, uploadZerkView, openEquipDetail, addObservation, toggleLockout, addQuickSpec, deleteQuickSpec, addCustomField, renderCustomFields, globalEditObs, saveObservationChange,saveEquipment, openEquipmentSettings, openAddEquipment, deleteEquipmentFromSettings, getNextDue, saveEditObservation, deleteEquip,acknowledgeObservation,openEquipQRModal,downloadEquipQR,printEquipQR,renameEquipment,editEquipStatusInline,} from './equipment.js';
-import { isAdmin, promptResetPin, toggleRolePermission, approveUser, denyUser, deleteUser, logAuditAction,  autoCleanupAuditLogs, populateAdminUserSelect,renderUsersTable, renderPermissionsMatrix,clearAuditFilters,syncAdminRoleSelects, changeUserRole, resetUserPassword, unlockUser,saveUserPerms, resetUserPerms, openUserPermissions, renderAdminPanel, renderAuditLogs, updateSymptomReviewBadge, renderSymptomReview, approveCustomSymptom, mergeCustomSymptom  } from './admin.js';
+import { openPermissionsCard, renderUserPermsList, isAdmin, promptResetPin, toggleRolePermission, approveUser, denyUser, deleteUser, logAuditAction,  autoCleanupAuditLogs, populateAdminUserSelect,renderUsersTable, renderPermissionsMatrix,clearAuditFilters,syncAdminRoleSelects, changeUserRole, resetUserPassword, unlockUser,saveUserPerms, resetUserPerms, openUserPermissions, renderAdminPanel, renderAuditLogs, updateSymptomReviewBadge, renderSymptomReview, approveCustomSymptom, mergeCustomSymptom  } from './admin.js?v=20261208-admin-3';
 import { deleteDoc, openDocDetail, saveDoc, openEditDocModal, handleDocUpload, renderDocsList, renderComponentDocPicker } from './docs.js';
 import { fetchTools, saveTool, deleteTool, addToolNote, deleteToolObservation, handleWishAction, editToolObservation, processReview, handleWishApproval, handleWishDenial, renderTools, renderWishlist, renderDeniedList,resetToolForm, editTool, renderToolObsList, saveWishRequest, renderToolDeniedHistory, receiveOrderedTool,deleteWishItem,openWishDetailCard,toggleToolStatus,renderToolWishlist, receiveTool, filterToolInventory, prepareNewWish, remindToolWish, reviewToolWish } from './tools.js?v=20261010-2';
 import { openAddPart, resetPartForm, editPart, savePart, deletePart, addPartToTask, removePartUsage, updateDashboardParts,addPartToWO,  editConsumable, saveConsumable,openSupplierDetail, deleteInvoice, openPartsCatalog,handleInvoiceDrop, viewInvoicePhoto, deleteConsumable  } from './inventory.js';
@@ -946,29 +946,6 @@ await window._mpdb.from('meter_history').insert({
 (function(){try{state.downtimeLog=JSON.parse(localStorage.getItem('mp_downtime')||'[]');}catch(e){}})();
 
 
-function renderUserPermsList(){
-    const rd=PERMISSIONS[window.editingUserRole]||PERMISSIONS.tech;
-    const list=document.getElementById('user-perms-list');
-    list.innerHTML=Object.entries(PERM_LABELS).filter(([key])=>key!=='canManageUsers').map(([key,label])=>{
-        const value=Object.prototype.hasOwnProperty.call(window.editingPerms,key)?String(window.editingPerms[key]):'inherit';
-        return `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)"><div>${label}<div style="font-size:11px;color:var(--text3)">Role default: ${rd[key]?'Allowed':'Denied'}</div></div><select class="form-select" data-perm="${key}"><option value="inherit" ${value==='inherit'?'selected':''}>Inherit</option><option value="true" ${value==='true'?'selected':''}>Allow</option><option value="false" ${value==='false'?'selected':''}>Deny</option></select></div>`;
-    }).join('');
-    list.querySelectorAll('select').forEach(el=>el.onchange=()=>{if(el.value==='inherit')delete window.editingPerms[el.dataset.perm];else window.editingPerms[el.dataset.perm]=el.value==='true';});
-}
-function openPermissionsCard(userId) {
-    if (!isAdmin()) return showToast('Administrator access required');
-    const user=(state.users_list_cache||[]).find(u=>String(u.id)===String(userId));
-    if(!user)return showToast('User not found. Refresh the user list.');
-    if(user.role==='admin')return showToast('Administrators have full permissions');
-    window.editingUserId=userId;
-    window.editingUserRole=user.role||'tech';
-    window.editingPerms={...(user.permissions||{})};
-    delete window.editingPerms.canManageUsers;
-    document.getElementById('user-perms-title').textContent='Perms: '+(user.full_name||user.username);
-    document.getElementById('user-perms-role').textContent=window.editingUserRole.toUpperCase();
-    renderUserPermsList();
-    openModal('user-perms-modal');
-}
 window.addEventListener('online',()=>{document.getElementById('offline-banner').style.display='none';setSyncStatus('online');syncOfflineQueue();});
 window.addEventListener('offline',()=>{document.getElementById('offline-banner').style.display='block';setSyncStatus('offline');});
 
