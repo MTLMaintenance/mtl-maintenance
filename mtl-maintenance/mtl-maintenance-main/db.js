@@ -153,12 +153,13 @@ export async function createSession(username, userId) {
   const token = crypto.randomUUID().replace(/-/g, '');
   const expiresAt = new Date(Date.now() + 8*60*60*1000).toISOString();
   try {
-    await supabase.from('app_sessions').insert({
+    const {error} = await supabase.from('app_sessions').insert({
       token, username, user_id: userId,
       expires_at: expiresAt, last_active: new Date().toISOString()
     });
+    if(error) throw error;
     localStorage.setItem('mp_session_token', token);
-  } catch(e) { console.error('Session create failed:', e); }
+  } catch(e) { console.error('Session create failed:', e); throw e; }
   return token;
 }
 export async function validateSession() {
@@ -168,7 +169,9 @@ export async function validateSession() {
     const { data: session } = await supabase.from('app_sessions').select('*').eq('token', token).single();
     if(!session || new Date(session.expires_at) < new Date()) return null;
     
-    const { data: profile } = await supabase.from('profiles').select('*').eq('username', session.username).single();
+    const { data: profile } = await supabase.from('profiles').select('*').eq('id', session.user_id).eq('status','approved').single();
+    if(!profile) return null;
+    delete profile.pin_code; delete profile.password_hash;
     return { ...session, profiles: profile };
   } catch(e) { return null; }
 }
