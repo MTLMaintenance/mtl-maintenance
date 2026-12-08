@@ -950,15 +950,15 @@ function renderUserPermsList(){
     const rd=PERMISSIONS[window.editingUserRole]||PERMISSIONS.tech;
     const list=document.getElementById('user-perms-list');
     list.innerHTML=Object.entries(PERM_LABELS).filter(([key])=>key!=='canManageUsers').map(([key,label])=>{
-        const value=Object.hasOwn(window.editingPerms,key)?String(window.editingPerms[key]):'inherit';
+        const value=Object.prototype.hasOwnProperty.call(window.editingPerms,key)?String(window.editingPerms[key]):'inherit';
         return `<div style="display:flex;align-items:center;justify-content:space-between;padding:9px 0;border-bottom:1px solid var(--border)"><div>${label}<div style="font-size:11px;color:var(--text3)">Role default: ${rd[key]?'Allowed':'Denied'}</div></div><select class="form-select" data-perm="${key}"><option value="inherit" ${value==='inherit'?'selected':''}>Inherit</option><option value="true" ${value==='true'?'selected':''}>Allow</option><option value="false" ${value==='false'?'selected':''}>Deny</option></select></div>`;
     }).join('');
     list.querySelectorAll('select').forEach(el=>el.onchange=()=>{if(el.value==='inherit')delete window.editingPerms[el.dataset.perm];else window.editingPerms[el.dataset.perm]=el.value==='true';});
 }
 function openPermissionsCard(userId) {
-    if (!isAdmin()) return;
-    const user=state.users_list_cache.find(u=>u.id===userId);
-    if(!user)return;
+    if (!isAdmin()) return showToast('Administrator access required');
+    const user=(state.users_list_cache||[]).find(u=>String(u.id)===String(userId));
+    if(!user)return showToast('User not found. Refresh the user list.');
     if(user.role==='admin')return showToast('Administrators have full permissions');
     window.editingUserId=userId;
     window.editingUserRole=user.role||'tech';
