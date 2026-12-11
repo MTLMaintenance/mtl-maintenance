@@ -66,7 +66,7 @@ export async function createBulkWO(name, checkedIds, priority, due, notes, state
   for(const equipId of checkedIds) {
     const record = {
         id: uid(), name, equip_id: equipId, assign:'', priority, due,
-        cost: 0, status: 'Open', notes, photos: [], checklist: []
+        status: 'Open', notes, photos: [], checklist: []
     };
     const { error } = await supabase.from('tasks').upsert(record);
     if (error) {
