@@ -12,7 +12,7 @@ export function renderEquipmentTable() {
     
     // Safety check: if data isn't loaded, don't just stay blank, show a message
     if (!state || !state.equipment || state.equipment.length === 0) {
-        container.innerHTML = '<tr><td colspan="7" style="text-align:center; padding:40px; color:#888;">No machines found in database. Click "+ Add Equipment" to start.</td></tr>';
+        container.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:40px; color:#888;">No machines found in database. Click "+ Add Equipment" to start.</td></tr>';
         return;
     }
 
@@ -21,7 +21,6 @@ export function renderEquipmentTable() {
 
     container.innerHTML = list.map(e => {
         // We use window. functions to ensure they are found
-        const score = calcHealth(e.id, state.tasks, state.equipment);
         const service = getLastService(e.id, state.tasks);
         const icon = (e.photos && e.photos.length) ? `<img src="${e.photos[0]}" style="width:30px; height:30px; object-fit:cover; border-radius:4px"/>` : (ICONS[e.type] || '⚙');
 
@@ -35,12 +34,6 @@ export function renderEquipmentTable() {
             </td>
             <td data-label="Status">${badge(e.status)}</td>
            <td data-label="Hours"><b>${(e.hours || 0).toLocaleString()}</b> hrs</td>
-            <td data-label="Health">
-                <div class="health-bar" style="width:100px; background:#eee; height:8px; border-radius:4px; overflow:hidden;">
-                    <div class="health-fill" style="width:${score}%; background:${healthColor(score)}; height:100%;"></div>
-                </div>
-                <span style="font-size:11px; color:${healthColor(score)}; font-weight:700;">${score}%</span>
-            </td>
             <td data-label="Assigned To">${e.op || '—'}</td>
             <td data-label="Last Service">${service}</td>
             <td data-label="Next Due">${typeof window.getNextDue === 'function' ? window.getNextDue(e.id) : '—'}</td>
@@ -75,8 +68,6 @@ export function renderPartsTable() {
             <td data-label="Supplier">${typeof getSupplier === 'function' ? getSupplier(p.supplier_id) : '—'}</td>
             <td data-label="In Stock" style="font-weight:700; color:${out ? '#dc3545' : low ? '#fd7e14' : 'inherit'}">${qty}</td>
             <td data-label="Reorder">${reorder}</td>
-            <td data-label="Cost">$${parseFloat(p.cost || 0).toFixed(2)}</td>
-            <td data-label="Total">$${(qty * parseFloat(p.cost || 0)).toLocaleString()}</td>
             <td data-label="Status"><span class="badge ${out ? 'bd' : low ? 'bw' : 'bs'}">${out ? 'Out' : low ? 'Low' : 'OK'}</span></td>
         </tr>`;
     }).join('');
@@ -124,7 +115,7 @@ export function renderConsumablesTable() {
     }
 
     if (state.consumables.length === 0) {
-        body.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:#888;">No supplies found in database.</td></tr>';
+        body.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:#888;">No supplies found in database.</td></tr>';
         return;
     }
 
@@ -141,8 +132,6 @@ export function renderConsumablesTable() {
                 <td data-label="Supplier">${sName}</td>
                 <td data-label="In Stock" style="font-weight:700; color:${isLow ? '#dc3545' : 'inherit'};">${c.qty}</td>
                 <td data-label="Reorder">${c.reorder}</td>
-                <td data-label="Cost">$${parseFloat(c.cost || 0).toFixed(2)}</td>
-                <td data-label="Total">$${(c.qty * (c.cost || 0)).toLocaleString()}</td>
                 <td data-label="Status"><span class="badge ${isLow ? 'bd' : 'bs'}">${isLow ? 'LOW' : 'OK'}</span></td>
             </tr>`;
     }).join('');
@@ -246,7 +235,6 @@ export function renderMachineTimeline(equipId, componentFilter = 'all', category
         '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'
     }[char]));
     const machineId = String(equipId);
-    const money = n => '$' + (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     const validDate = value => {
         if (!value) return null;
         const date = new Date(value);
@@ -271,7 +259,6 @@ export function renderMachineTimeline(equipId, componentFilter = 'all', category
     };
     const events = machineTasks.map(task => {
         const parts = usageByTask.get(String(task.id)) || [];
-        const cost = parts.reduce((sum, part) => sum + (Number(part.line_total) || (Number(part.unit_cost) || 0) * (Number(part.qty_used) || 0)), 0);
         const component = String(task.component || 'General').toLowerCase();
         const status = String(task.status || 'Open');
         // An uncompleted order belongs to the current-work queue, not the completed history.
@@ -283,7 +270,7 @@ export function renderMachineTimeline(equipId, componentFilter = 'all', category
             title:task.name || 'Work order', notes:task.notes || '',
             component, status, completed, id:task.id,
             hours: hours !== null && hours !== undefined && hours !== '' && Number.isFinite(Number(hours)) ? Number(hours) : null,
-            parts, cost
+            parts
         };
     });
     for (const note of (state.wiki || [])) {
@@ -310,8 +297,8 @@ export function renderMachineTimeline(equipId, componentFilter = 'all', category
     const filterHtml = `<div class="machine-history-tools"><label for="machine-history-filter">Show</label><select id="machine-history-filter" class="form-select" aria-label="Filter maintenance history">${categories.map(([key,label]) => `<option value="${key}" ${categoryFilter === key ? 'selected' : ''}>${safe(label)} (${counts[key]})</option>`).join('')}</select><span class="machine-history-total">${filtered.length} record${filtered.length===1?'':'s'}</span></div>`;
     const cards = filtered.map(event => {
         if (event.kind === 'wiki') return `<article class="os-timeline-card machine-history-event"><div class="os-timeline-meta"><span>${safe(formatDate(event.date))}</span><span class="badge bi">${safe(event.component.toUpperCase())}</span><span>Shop Wisdom</span></div><h4>${safe(event.title)}</h4><p class="machine-history-notes">${safe(event.notes)}</p></article>`;
-        const partsText = event.parts.map(part => `<li>${safe(part.part_name || 'Part')} × ${Number(part.qty_used)||0} — ${money(Number(part.line_total) || (Number(part.unit_cost)||0) * (Number(part.qty_used)||0))}</li>`).join('');
-        const partsInfo = event.parts.length ? `<details class="machine-history-parts"><summary>Parts used: ${event.parts.length} line${event.parts.length===1?'':'s'} · ${money(event.cost)}</summary><ul>${partsText}</ul></details>` : '';
+        const partsText = event.parts.map(part => `<li>${safe(part.part_name || 'Part')} × ${Number(part.qty_used)||0}</li>`).join('');
+        const partsInfo = event.parts.length ? `<details class="machine-history-parts"><summary>Parts used: ${event.parts.length} line${event.parts.length===1?'':'s'}</summary><ul>${partsText}</ul></details>` : '';
         const hoursText = event.hours !== null ? `<span>${event.hours.toLocaleString()} hrs at service</span>` : '';
         return `<article class="os-timeline-card machine-history-event"><div class="os-timeline-meta"><span>${safe(formatDate(event.date))}</span><span class="badge bi">${safe(event.component.toUpperCase())}</span><span>${safe(event.status)}</span>${hoursText}</div><h4>${safe(event.title)}</h4>${event.notes ? `<p class="machine-history-notes">${safe(event.notes)}</p>` : ''}${partsInfo}<button type="button" class="btn btn-secondary btn-sm machine-history-open" data-task-id="${safe(event.id)}">Open Work Order</button></article>`;
     }).join('');
