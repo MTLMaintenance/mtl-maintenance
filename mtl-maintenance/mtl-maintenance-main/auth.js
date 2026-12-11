@@ -16,18 +16,17 @@ function showErr(message) {
 }
 
 export const PERMISSIONS = {
-  admin:   {canCreate:true,canEdit:true,canDelete:true,canViewReports:true,canManageUsers:true,canManageParts:true,canManageEquip:true,canManageSuppliers:true,canViewCosts:true,canManageTools:true},
-  manager: {canCreate:true,canEdit:true,canDelete:true,canViewReports:true,canManageUsers:false,canManageParts:true,canManageEquip:true,canManageSuppliers:true,canViewCosts:true,canManageTools:true},
-  tech:    {canCreate:true,canEdit:true,canDelete:false,canViewReports:false,canManageUsers:false,canManageParts:false,canManageEquip:false,canManageSuppliers:false,canViewCosts:false,canManageTools:true},
-  viewer:  {canCreate:false,canEdit:false,canDelete:false,canViewReports:false,canManageUsers:false,canManageParts:false,canManageEquip:false,canManageSuppliers:false,canViewCosts:false,canManageTools:false},
+  admin:   {canCreate:true,canEdit:true,canDelete:true,canViewReports:true,canManageUsers:true,canManageParts:true,canManageEquip:true,canManageSuppliers:true,canManageTools:true},
+  manager: {canCreate:true,canEdit:true,canDelete:true,canViewReports:true,canManageUsers:false,canManageParts:true,canManageEquip:true,canManageSuppliers:true,canManageTools:true},
+  tech:    {canCreate:true,canEdit:true,canDelete:false,canViewReports:false,canManageUsers:false,canManageParts:false,canManageEquip:false,canManageSuppliers:false,canManageTools:true},
+  viewer:  {canCreate:false,canEdit:false,canDelete:false,canViewReports:false,canManageUsers:false,canManageParts:false,canManageEquip:false,canManageSuppliers:false,canManageTools:false},
 };
 
 export const PERM_LABELS = {
   'canCreate': 'Create work orders',
   'canEdit': 'Edit records',
   'canDelete': 'Delete records',
-  'canViewReports': 'View reports & analytics',
-  'canViewCosts': 'View costs',
+  'canViewReports': 'View reports',
   'canManageEquip': 'Manage equipment',
   'canManageParts': 'Manage parts',
   'canManageSuppliers': 'Manage suppliers',
@@ -177,7 +176,7 @@ export async function loadRolePermissions() {
 }
 window.loadRolePermissions=loadRolePermissions;
 export function can(permission, currentUser) {
-  if (!currentUser || currentUser.status !== "approved") return false;
+  if (!Object.hasOwn(PERM_LABELS, permission) || !currentUser || currentUser.status !== "approved") return false;
   const role = (currentUser.role || 'viewer').toLowerCase();
   if (role === 'admin') return !!PERMISSIONS.admin[permission];
   if (permission === 'canManageUsers') return false;
