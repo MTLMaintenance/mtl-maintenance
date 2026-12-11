@@ -257,8 +257,8 @@ html, body {
 
     /* Compact variant for high-volume tables (Parts, Consumables): a real,
        genuine <table> instead of one card per row - much better once you
-       have dozens of items. Shows only Name, In Stock, Cost, and Status;
-       tap a row for everything else (Supplier, Reorder, Total, Part #).
+       have dozens of items. Shows only Name, In Stock, and Status;
+       tap a row for everything else (Supplier, Reorder, Part #).
        Uses real table layout instead of flex tricks since those kept
        fighting the generic stacked-card rules above in unpredictable ways. */
     .table-wrap.compact-mobile {
@@ -308,27 +308,23 @@ html, body {
     }
 
     /* Hide non-essential columns: Part#/Reference (2), Supplier (3),
-       Reorder (5), Total (7) - same positions in both Parts & Consumables */
+       Reorder (5) - same positions in both Parts & Consumables */
     .table-wrap.compact-mobile table th:nth-child(2),
     .table-wrap.compact-mobile table th:nth-child(3),
     .table-wrap.compact-mobile table th:nth-child(5),
-    .table-wrap.compact-mobile table th:nth-child(7),
     .table-wrap.compact-mobile table td:nth-child(2),
     .table-wrap.compact-mobile table td:nth-child(3),
-    .table-wrap.compact-mobile table td:nth-child(5),
-    .table-wrap.compact-mobile table td:nth-child(7) {
+    .table-wrap.compact-mobile table td:nth-child(5) {
         display: none !important;
     }
 
-    /* Proportional widths for the 4 remaining visible columns */
+    /* Proportional widths for the 3 remaining visible columns */
     .table-wrap.compact-mobile table th:nth-child(1),
-    .table-wrap.compact-mobile table td:nth-child(1) { width: 40% !important; }
+    .table-wrap.compact-mobile table td:nth-child(1) { width: 50% !important; }
     .table-wrap.compact-mobile table th:nth-child(4),
     .table-wrap.compact-mobile table td:nth-child(4) { width: 20% !important; }
     .table-wrap.compact-mobile table th:nth-child(6),
-    .table-wrap.compact-mobile table td:nth-child(6) { width: 20% !important; }
-    .table-wrap.compact-mobile table th:nth-child(8),
-    .table-wrap.compact-mobile table td:nth-child(8) { width: 20% !important; }
+    .table-wrap.compact-mobile table td:nth-child(6) { width: 30% !important; }
 }
 /* ============================================================
    LOGIN PIN PAD STYLING
@@ -742,20 +738,7 @@ body.dark-mode .table-wrap *,
 body.dark-mode .modal * {
     color: #e8e6de !important;
 }
-    /* --- ANALYTICS LOOK & FEEL POLISH --- */
-#panel-analytics .metric-card {
-    border-top: 4px solid var(--accent); /* Adds a blue bar to the top */
-}
-
-#panel-analytics .card {
-    backdrop-filter: blur(10px); /* Blurs the background image behind the card */
-}
-
-#panel-analytics .card-title {
-    color: var(--accent-text);
-    font-size: 11px;
-    letter-spacing: 1px;
-}
+    
 
 .empty-state {
     color: var(--text3);
@@ -763,17 +746,6 @@ body.dark-mode .modal * {
     text-align: center;
     padding: 20px;
     font-style: italic;
-}
-    #panel-analytics .card {
-    background: rgba(255, 255, 255, 0.95) !important;
-    border: 1px solid rgba(0,0,0,0.05);
-    box-shadow: 0 10px 30px rgba(0,0,0,0.08);
-    transition: transform 0.2s;
-}
-
-#panel-analytics .metric-card {
-    background: #ffffff !important;
-    border-bottom: 3px solid var(--accent);
 }
 
 .stat-row {
@@ -1322,7 +1294,7 @@ tbody tr:hover td{background:rgba(245,245,243,0.6);cursor:pointer}
 .cal-event.completed{background:var(--success-bg);color:var(--success-text)}
 .cal-nav{display:flex;align-items:center;gap:12px;margin-bottom:10px}
 .cal-nav-title{font-weight:600;font-size:15px;flex:1;text-align:center}
-/* ANALYTICS */
+
 .stat-row{display:flex;align-items:center;padding:6px 0;border-bottom:1px solid var(--border);font-size:13px;gap:8px}
 .stat-row:last-child{border-bottom:none}
 .stat-bar-wrap{flex:1;background:var(--bg3);border-radius:2px;height:14px;overflow:hidden}
