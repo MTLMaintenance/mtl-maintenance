@@ -9,8 +9,6 @@ export function renderPerfectCard(equipId) {
     const container = document.getElementById('panel-machine-profile');
     if (!container) return;
 
-    // Use window.calcHealth since it's bridged
-    const healthScore = typeof window.calcHealth === 'function' ? window.calcHealth(e.id, state.tasks, state.equipment) : 100;
 const faultCount = typeof window.getActiveFaultsCount === 'function' ? window.getActiveFaultsCount(e.id) : 0;
     const related = (state.tasks || []).filter(t => String(t.equip_id || t.equipId) === String(e.id));
     const isOpen = t => !['Completed', 'Cancelled'].includes(t.status);
@@ -42,8 +40,7 @@ const faultCount = typeof window.getActiveFaultsCount === 'function' ? window.ge
                         </div>
                     </div>
                     
-                    <div class="mtl-vitals" style="margin-top:25px; display:grid; grid-template-columns: repeat(2, 1fr); gap:15px;">
-                        <div class="v-item"><span>HEALTH</span><b>${healthScore}%</b></div>
+                    <div class="mtl-vitals" style="margin-top:25px; display:grid; grid-template-columns: 1fr; gap:15px;">
                         <div class="v-item" onclick="window.openFaultList('${e.id}')" style="cursor:pointer; border-bottom: 3px solid ${faultBoxColor};">
                             <span>ACTIVE FAULTS</span>
                             <b style="color: ${faultBoxColor};">${faultCount} ACTIVE</b>
