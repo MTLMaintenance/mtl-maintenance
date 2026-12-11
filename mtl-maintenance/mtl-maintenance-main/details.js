@@ -24,7 +24,7 @@ export function renderObservationsList(equipId) {
 }
 
 // 2. The Big Machine Popup (openEquipDetail)
-export function buildEquipDetailHTML(e, score, healthColor) {
+export function buildEquipDetailHTML(e) {
     // This function returns the massive HTML string for the Machine Detail modal
     return `
     <div class="tab-bar">
@@ -36,7 +36,7 @@ export function buildEquipDetailHTML(e, score, healthColor) {
 
     <div id="eq-overview" class="tab-content active">
         <div class="eq-dash-grid">
-            <div class="eq-widget" style="border-left: 5px solid ${healthColor(score)}">
+            <div class="eq-widget" style="border-left: 5px solid var(--accent)">
                 <div class="widget-label">Machine Status</div>
                 <div class="bold">${badge(e.status)}</div>
                 <div class="widget-val" onclick="window.quickLogHours('${e.id}')" style="cursor:pointer;" title="Click to log new hours">
