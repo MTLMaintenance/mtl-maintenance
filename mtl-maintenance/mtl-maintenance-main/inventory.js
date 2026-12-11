@@ -18,10 +18,10 @@ export function resetPartForm() {
     const idField = document.getElementById('part-edit-id');
     if (idField) idField.value = ""; 
 
-    const ids = ['edit-p-name', 'p-num', 'p-cost', 'p-qty', 'p-reorder'];
+    const ids = ['edit-p-name', 'p-num', 'p-qty', 'p-reorder'];
     ids.forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.value = (id === 'p-cost' || id === 'p-qty') ? 0 : '';
+        if (el) el.value = (id === 'p-qty') ? 0 : '';
     });
 
     // Hide delete button for new parts
@@ -54,7 +54,6 @@ export function editPart(id) {
     document.getElementById('part-modal-title').textContent = "Edit Part: " + (part.name || "Unnamed");
     document.getElementById('edit-p-name').value = part.name || "";
     document.getElementById('p-num').value = part.num || "";
-    document.getElementById('p-cost').value = part.cost || 0;
     document.getElementById('p-qty').value = part.qty || 0;
     document.getElementById('p-reorder').value = part.reorder || 0;
     document.getElementById('p-supplier-select').value = part.supplier_id || "";
@@ -75,7 +74,6 @@ export async function savePart() {
     const idField = document.getElementById('part-edit-id');
     const nameField = document.getElementById('edit-p-name');
     const numField = document.getElementById('p-num');
-    const costField = document.getElementById('p-cost');
     const qtyField = document.getElementById('p-qty');
     const reorderField = document.getElementById('p-reorder');
     const supplierField = document.getElementById('p-supplier-select');
@@ -94,13 +92,12 @@ export async function savePart() {
         num: numField.value.trim(),
         qty: parseInt(qtyField.value) || 0,
         reorder: parseInt(reorderField.value) || 0,
-        cost: parseFloat(costField.value) || 0,
         supplier_id: supplierField.value || null
     };
 
     try {
         // 4. Save to Supabase
-        const { error } = await window._mpdb.from('parts').upsert(record);
+        const { error } = await (idField?.value ? window._mpdb.from('parts').update(record).eq('id', partId) : window._mpdb.from('parts').insert(record, { defaultToNull: false }));
         if (error) throw error;
 
         // 5. Update local memory (State)
@@ -109,7 +106,7 @@ export async function savePart() {
         
         const idx = state.parts.findIndex(p => p.id === partId);
         if (idx !== -1) {
-            state.parts[idx] = record;
+            state.parts[idx] = {...state.parts[idx], ...record};
         } else {
             state.parts.push(record);
         }
@@ -206,8 +203,6 @@ export async function addPartToTask(taskId, partId, qtyUsed, currentUser, state)
         part_id: partId,
         part_name: part.name,
         qty_used: qtyUsed,
-        unit_cost: parseFloat(part.cost || 0),
-        line_total: parseFloat(part.cost || 0) * qtyUsed,
         used_by: currentUser.name,
         used_at: new Date().toISOString()
     };
@@ -250,14 +245,7 @@ export async function removePartUsage(usageId, taskId, state) {
         await supabase.from('part_usage').delete().eq('id', usageId);
         state.partUsage = state.partUsage.filter(u => u.id !== usageId);
 
-        // 3. Update the Work Order cost (subtracting this part)
-        const task = state.tasks.find(t => t.id === taskId);
-        if (task) {
-            task.cost = Math.max(0, (task.cost || 0) - (usage.line_total || 0));
-            await supabase.from('tasks').update({ cost: task.cost }).eq('id', taskId);
-        }
-
-        // NEW: stock levels and task cost changed, refresh dashboard.
+        // NEW: stock levels changed, refresh dashboard.
         if (typeof window.updateDashboardParts === 'function') {
             window.updateDashboardParts(state);
         }
@@ -305,11 +293,9 @@ export function addPartToWO(){
   const qty=parseInt(document.getElementById('wo-part-qty').value)||1;
   const part=window.state.parts.find(p=>p.id===partId); if(!part) return;
   if(qty>part.qty){ showToast('Not enough stock! ('+part.qty+' available)'); return; }
-  const unitCost = parseFloat(part.cost)||0;
   window.woPartsAdded = window.woPartsAdded || [];
   const existing=window.woPartsAdded.find(p=>p.part_id===partId);
-  if(existing){ existing.qty_used+=qty; } else { window.woPartsAdded.push({id:uid(),part_id:partId,part_name:part.name,qty_used:qty,unit_cost:unitCost}); }
-  if (typeof window.updateWOCostFromParts === 'function') window.updateWOCostFromParts();
+  if(existing){ existing.qty_used+=qty; } else { window.woPartsAdded.push({id:uid(),part_id:partId,part_name:part.name,qty_used:qty}); }
   if (typeof window.renderWOPartsList === 'function') window.renderWOPartsList();
 }
 // 2. Open modal to EDIT a supply item
@@ -321,7 +307,6 @@ export function editConsumable(id, state) {
     document.getElementById('c-edit-id').value = item.id;
     document.getElementById('c-name').value = item.name || "";
     document.getElementById('c-num').value = item.num || "";
-    document.getElementById('c-cost').value = item.cost || 0;
     document.getElementById('c-qty').value = item.qty || 0;
     document.getElementById('c-reorder').value = item.reorder || 0;
     document.getElementById('c-supplier-select').value = item.supplier_id || "";
@@ -342,12 +327,11 @@ export async function saveConsumable(state) {
         supplier_id: document.getElementById('c-supplier-select').value || null,
         qty: parseInt(document.getElementById('c-qty').value) || 0,
         reorder: parseInt(document.getElementById('c-reorder').value) || 0,
-        cost: parseFloat(document.getElementById('c-cost').value) || 0,
         created_at: new Date().toISOString()
     };
 
     try {
-        const { error } = await supabase.from('consumables').upsert([record]);
+        const { error } = await (editId ? supabase.from('consumables').update(record).eq('id', editId) : supabase.from('consumables').insert(record, { defaultToNull: false }));
         if (error) throw error;
         
         await fetchConsumables(state); 
@@ -384,17 +368,6 @@ export function openSupplierDetail(id, state) {
   window.openModal('detail-modal');
 }
 
-export async function deleteInvoice(invoiceId, equipId) {
-  if(!confirm('Delete this invoice?')) return;
-  try {
-    await window._mpdb.from('invoices').delete().eq('id', invoiceId);
-    window.showToast('Invoice deleted');
-    if (typeof window.renderInvoicesList === 'function') window.renderInvoicesList(equipId);
-  } catch(e) { window.showToast('Failed to delete'); }
-}
-
-
-
 export function openPartsCatalog(equipId, state) {
   const e = state.equipment.find(x => x.id === equipId);
   if(!e) return;
@@ -408,32 +381,6 @@ export function openPartsCatalog(equipId, state) {
   window.open(url, '_blank');
 }
 
-
-export function handleInvoiceDrop(event) {
-  event.preventDefault();
-  const file = event.dataTransfer.files[0];
-  if(!file || !file.type.startsWith('image/')) return;
-  const input = document.getElementById('invoice-photo-input');
-  const dt = new DataTransfer();
-  dt.items.add(file);
-  input.files = dt.files;
-  handleInvoicePhoto(input);
-}
-
-export async function viewInvoicePhoto(photoPath) {
-  try {
-    const { data } = await window._mpdb.storage
-      .from('invoices')
-      .createSignedUrl(photoPath, 300); // 5 minute signed URL
-    if(data?.signedUrl) {
-      window.open(data.signedUrl, '_blank');
-    } else {
-      showToast('Could not load photo');
-    }
-  } catch(e) {
-    showToast('Could not load photo');
-  }
-}
 
 export async function deleteConsumable() {
     // 1. Grab the ID from the hidden input in the modal
