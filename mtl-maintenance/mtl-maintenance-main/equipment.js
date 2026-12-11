@@ -5,30 +5,6 @@ import { openModal, } from './ui.js';
 import { renderQuickSpecs } from './views.js';
 import { buildEquipDetailHTML } from './details.js';
 
-// merged  logic into one clean function.
-export function healthColor(score) {
-    if (score >= 80) return '#3B6D11'; // Dark Green
-    if (score >= 50) return '#BA7517'; // Orange
-    return '#E24B4A'; // Red
-}
-
-// 2. Calculate Health Score (0-100)
-export function calcHealth(equipId, tasks, equipment) {
-    const machineTasks = tasks.filter(t => t.equipId === equipId);
-    const e = equipment.find(x => x.id === equipId);
-    
-    if (e?.status === 'Down' || e?.is_locked) return 20;
-
-    let score = 100;
-    const overdue = machineTasks.filter(t => t.status !== 'Completed' && isOverdue(t.due)).length;
-    const open = machineTasks.filter(t => t.status === 'Open').length;
-
-    score -= (overdue * 20);
-    score -= (open * 5);
-    
-    return Math.max(0, Math.min(100, score));
-}
-
 // 3. Helper to get the last service date
 export function getLastService(equipId, tasks) {
     const done = tasks.filter(t => t.equipId === equipId && t.status === 'Completed');
@@ -95,8 +71,7 @@ export function openEquipDetail(id) {
     // 2. Build the legacy HTML using the paintbrush in details.js
     const bodyEl = document.getElementById('detail-body');
     if (bodyEl && typeof window.buildEquipDetailHTML === 'function') {
-        const score = window.calcHealth(e.id, state.tasks, state.equipment);
-        bodyEl.innerHTML = window.buildEquipDetailHTML(e, score, window.healthColor);
+        bodyEl.innerHTML = window.buildEquipDetailHTML(e);
     }
 
     // 3. Open the Modal
