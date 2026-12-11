@@ -1,6 +1,6 @@
 // manual-search.js - Extracts and caches searchable text from PDF manuals,
 // so a symptom's keywords can later be matched to the right page without
-// re-parsing the PDF every time (see refreshAnalytics-era step 2 in the
+// re-parsing the PDF every time (see earlier step 2 in the
 // troubleshooting-tree build). Rendering-to-canvas (bookmarks.js) and
 // text-extraction (this file) both need pdf.js, so we reuse the same
 // lazy-loader rather than loading the CDN script twice.
