@@ -3,34 +3,6 @@ import { supabase } from './db.js';
 import { uid, showToast, compressImage } from './utils.js';
 import { closeModal } from './ui.js';
 
-// 1. AI Invoice Scanning (Gemini API)
-export async function scanInvoiceWithAI(imageData, geminiKey) {
-  try {
-    const base64Data = imageData.split(',')[1];
-    const mediaType = imageData.split(';')[0].split(':')[1] || 'image/jpeg';
-    
-    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=' + geminiKey, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { inline_data: { mime_type: mediaType, data: base64Data } },
-            { text: 'Extract invoice details. Respond ONLY with JSON: {"supplier":"","invoice_number":"","date":"YYYY-MM-DD","amount":0,"notes":""}' }
-          ]
-        }]
-      })
-    });
-
-    const data = await response.json();
-    const text = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
-    return JSON.parse(text.replace(/```json|```/g, '').trim());
-  } catch(e) {
-    console.error('AI Scan Error:', e);
-    throw e;
-  }
-}
-
 // 2. Submit Bug/Suggestion Report
 export async function submitBugReport(reportData, currentUser) {
   const report = {
