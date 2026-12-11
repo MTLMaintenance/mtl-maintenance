@@ -206,12 +206,14 @@ export function renderTasksTable(containerId = 'tasks-table-body', filter = null
     container.innerHTML = tasks.map(t => `
         <tr id="task-row-${t.id}" onclick="window.openTaskDetail('${t.id}')" style="cursor:pointer;">
             <td data-label="Work Order"><b>${t.name}</b></td>
+            <td data-label="Equipment">${window.equipName?.(t.equip_id ?? t.equipId) || "—"}</td>
             <td data-label="Priority">${t.priority}</td>
-            <td data-label="Due Date" style="color:${isOverdue(t.due) ? 'var(--danger)' : 'inherit'}">${fmtDate(t.due)}</td>
             <td data-label="Assigned">${t.assign || '—'}</td>
+            <td data-label="Due Date" style="color:${isOverdue(t.due) ? 'var(--danger)' : 'inherit'}">${fmtDate(t.due)}</td>
+            <td data-label="Parts Used">${(window.state.partUsage || []).filter(p => String(p.task_id) === String(t.id)).reduce((n,p)=>n+(Number(p.qty_used)||0),0)}</td>
             <td data-label="Status">${badge(t.status)}</td>
         </tr>
-    `).join('') || '<tr><td colspan="5" style="text-align:center; padding:20px;">No work orders found.</td></tr>';
+    `).join('') || '<tr><td colspan="7" style="text-align:center; padding:20px;">No work orders found.</td></tr>';
 }
 
 // 2. Save a new Work Order
@@ -282,8 +284,7 @@ export async function saveTask() {
             window.state.partUsage.push({
                 id: m.usage_id, task_id: record.id, part_id: m.part_id,
                 part_name: part?.name || matched?.part_name || '',
-                qty_used: m.qty_used, unit_cost: Number(part?.cost ?? matched?.unit_cost ?? 0),
-                line_total: Number(part?.cost ?? matched?.unit_cost ?? 0) * m.qty_used,
+                qty_used: m.qty_used,
                 used_by: window.currentUser?.name || 'Unknown',
                 used_at: new Date().toISOString()
             });
@@ -536,8 +537,6 @@ export async function addPartToActiveTask(taskId) {
         return;
     }
     part.qty = Number(newQty);
-    usage.unit_cost = Number(part.cost || 0);
-    usage.line_total = usage.unit_cost * qty;
     window.state.partUsage = window.state.partUsage || [];
     window.state.partUsage.push(usage);
 
@@ -565,23 +564,6 @@ export function switchPartsTab(tabType) {
         
         // Your existing logic to show consumables table 
     }
-}
-
-export function updateTotalCostDisplay() {
-  const costEl = document.getElementById('t-cost');
-  const partsCost = (window.woPartsAdded || []).reduce((sum,p)=>sum+(p.unit_cost||0)*p.qty_used, 0);
-  const otherEl = document.getElementById('t-other-cost');
-  const partsEl = document.getElementById('t-parts-cost');
-  const totalEl = document.getElementById('t-total-cost');
-  const breakdown = document.getElementById('t-cost-breakdown');
-
-  const total = parseFloat(costEl?.value) || 0;
-  const otherCost = Math.max(0, total - partsCost);
-
-  if(breakdown) breakdown.style.display = partsCost > 0 ? 'block' : 'none';
-  if(partsEl) partsEl.textContent = '$' + partsCost.toFixed(2);
-  if(otherEl) otherEl.textContent = '$' + otherCost.toFixed(2);
-  if(totalEl) totalEl.textContent = '$' + total.toFixed(2);
 }
 
 export function startJobWorkflow(jobType, equipId) {
