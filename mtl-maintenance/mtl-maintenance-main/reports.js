@@ -56,7 +56,7 @@ export async function exportCSV(tasksArg, equipNameFunc) {
 
     const rows = [[
       'Work Order', 'Equipment', 'Assigned', 'Priority', 'Due',
-      'Cost', 'Status', 'Meter', 'Notes'
+      'Status', 'Meter', 'Notes'
     ]];
 
     tasks.forEach(t => rows.push([
@@ -65,7 +65,6 @@ export async function exportCSV(tasksArg, equipNameFunc) {
       t.assign || t.assigned_to || '',
       t.priority || '',
       t.due || '',
-      t.cost ?? '',
       t.status || '',
       t.meter ?? '',
       t.notes || ''
@@ -125,10 +124,9 @@ export function exportPDF(stateArg, currentUserArg) {
           <tr>
             <td>${escapeHtml(t.name || '—')}</td>
             <td>${escapeHtml(fmtDate(t.due))}</td>
-            <td>$${Number(t.cost || 0).toLocaleString()}</td>
             <td>${escapeHtml(t.status || '—')}</td>
           </tr>`).join('')
-      : '<tr><td colspan="4" style="text-align:center;color:#777;padding:18px">No work orders found.</td></tr>';
+      : '<tr><td colspan="3" style="text-align:center;color:#777;padding:18px">No work orders found.</td></tr>';
 
     const root = document.createElement('section');
     root.id = 'mtl-export-print-root';
@@ -137,7 +135,7 @@ export function exportPDF(stateArg, currentUserArg) {
       <div class="mtl-print-meta">Generated ${escapeHtml(date)} · ${escapeHtml(currentUser?.name || currentUser?.username || currentUser?.full_name || '—')}</div>
       <h2>Work Orders</h2>
       <table>
-        <thead><tr><th>Name</th><th>Due</th><th>Cost</th><th>Status</th></tr></thead>
+        <thead><tr><th>Name</th><th>Due</th><th>Status</th></tr></thead>
         <tbody>${taskRows}</tbody>
       </table>`;
 
@@ -196,10 +194,10 @@ export function exportPDF(stateArg, currentUserArg) {
 
 export function exportEquipmentCSV(stateArg) {
   const state = getState(stateArg);
-  const rows = [['Equipment','Type','Manufacturer','Serial / Asset #','Status','Hours','Primary Operator','Monthly Budget','Yearly Budget','Notes']];
+  const rows = [['Equipment','Type','Manufacturer','Serial / Asset #','Status','Hours','Primary Operator','Notes']];
   (state.equipment || []).forEach(e => rows.push([
     e.name, e.type, e.manufacturer, e.serial, e.status, e.hours, e.op,
-    e.monthly_budget, e.yearly_budget, e.notes
+    e.notes
   ]));
   const csv = '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
   downloadTextFile('mtl-equipment-' + new Date().toISOString().slice(0,10) + '.csv', csv, 'text/csv;charset=utf-8');
@@ -220,19 +218,7 @@ export function exportFullDatabase(stateArg) {
       documentBookmarks: state.documentBookmarks || []
     }
   };
-  downloadTextFile('mtl-maintenance-snapshot-' + new Date().toISOString().slice(0,10) + '.json', JSON.stringify(snapshot, null, 2), 'application/json;charset=utf-8');
-  return true;
-}
-
-export function exportHealthCSV(stateArg, calcHealthFunc) {
-  const state = getState(stateArg);
-  const rows = [['Equipment', 'Hours', 'Status', 'Health Score']];
-  (state.equipment || []).forEach(e => {
-    const score = typeof calcHealthFunc === 'function' ? calcHealthFunc(e.id, state.tasks || [], state.equipment || []) : '';
-    rows.push([e.name, e.hours, e.status, score === '' ? '' : score + '%']);
-  });
-  const csv = '\ufeff' + rows.map(r => r.map(csvCell).join(',')).join('\r\n');
-  downloadTextFile('mtl-health-report.csv', csv, 'text/csv;charset=utf-8');
+  downloadTextFile('mtl-maintenance-snapshot-' + new Date().toISOString().slice(0,10) + '.json', JSON.stringify(snapshot, (key, value) => /^(cost|unit_cost|line_total|monthly_budget|yearly_budget|amount)$/i.test(key) ? undefined : value, 2), 'application/json;charset=utf-8');
   return true;
 }
 
