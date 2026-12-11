@@ -1,4 +1,4 @@
-// dashboard.js - Home Screen & Analytics Rendering
+// dashboard.js - Home Screen Rendering
 import { fmtDate, badge, isOverdue } from './utils.js';
 import { supabase } from './db.js';
 import { updateDashboardParts } from './inventory.js';
@@ -67,32 +67,6 @@ export function renderSchedDash() {
     </div>`).join('') || '<div>No upcoming work.</div>';
 }
 
-// 4. Adaptive Prediction Logic (The "Smart" part of your dashboard)
-export async function getAdaptivePrediction(equipId) {
-    const e = window.state.equipment.find(x => x.id === equipId);
-    if (!e || e.status === 'Down') return { status: 'PAUSED' };
-
-    const { data: history } = await supabase.from('meter_history')
-        .select('reading, created_at')
-        .eq('equip_id', equipId)
-        .order('created_at', { ascending: false }).limit(7);
-
-    if (!history || history.length < 2) return null;
-
-    const newest = history[0];
-    const oldest = history[history.length - 1];
-    const hoursUsed = Number(newest.reading) - Number(oldest.reading);
-    const daysPassed = (new Date(newest.created_at) - new Date(oldest.created_at)) / 86400000;
-    
-    const burnRate = hoursUsed / (daysPassed || 0.1); 
-    const hoursRemaining = 500 - (e.hours % 500); // Example 500hr interval
-
-    return {
-        status: 'ACTIVE',
-        hoursRemaining: Math.round(hoursRemaining),
-        predictedDate: new Date(Date.now() + (hoursRemaining / burnRate) * 86400000)
-    };
-}
 export function renderRecentTasks(){
   const tasks = window.state.tasks || [];
   const partUsage = window.state.partUsage || [];
@@ -108,7 +82,7 @@ export function renderRecentTasks(){
     const partsUsed = partUsage.filter(p=>p.task_id===t.id).length;
     return `<div class="parts-row" onclick="openTaskDetail('${t.id}')">
       <div style="flex:1"><div style="font-weight:500">${t.name}</div><div style="font-size:11px;color:var(--text2)">${equipName(t.equipId)}${partsUsed?` · ${partsUsed} part(s) used`:''}</div></div>
-      ${badge(t.status)}<div style="font-size:12px;color:var(--text2);min-width:52px;text-align:right">$${(t.cost||0).toLocaleString()}</div>
+      ${badge(t.status)}
     </div>`;
   }).join('') || '<div style="color:var(--text3);font-size:12px;padding:8px 0">No work orders yet.</div>';
 }
