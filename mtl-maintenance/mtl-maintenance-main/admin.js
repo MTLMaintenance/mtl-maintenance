@@ -164,7 +164,9 @@ export function openPermissionsCard(userId) {
     window.editingUserId=userId;
     window.editingUserRole=user.role||'tech';
     window.editingPerms={...(user.permissions||{})};
-    delete window.editingPerms.canManageUsers;
+    for (const key of Object.keys(window.editingPerms)) {
+        if (key === "canManageUsers" || !Object.hasOwn(PERM_LABELS, key)) delete window.editingPerms[key];
+    }
     document.getElementById('user-perms-title').textContent='Perms: '+(user.full_name||user.username);
     document.getElementById('user-perms-role').textContent=window.editingUserRole.toUpperCase();
     renderUserPermsList();
