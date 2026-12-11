@@ -3,7 +3,7 @@
 <html lang="en">
 <head>
  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
- <link rel="stylesheet" href="style.css">
+ <link rel="stylesheet" href="style.css?v=20261211-clean1">
   <meta charset="UTF-8"/>
 <title>MTL Maintenance</title>
 </head>
@@ -104,7 +104,6 @@
 <div id="search-results" style="display:none;"></div></div>
     <!-- NAVIGATION -->
     <nav class="nav" id="main-nav">
-      <button class="nav-btn" onclick="showPanel('analytics')">Analytics</button>
       <button class="nav-btn" onclick="showPanel('calendar')">Calendar</button>
       <button class="nav-btn" onclick="showPanel('checklists')">Checklists</button>
       <button class="nav-btn active" onclick="showPanel('dashboard')">Dashboard</button>
@@ -230,7 +229,7 @@
   <div id="parts-inventory-view">
     <div class="table-wrap compact-mobile">
       <table>
-        <thead><tr><th>Part Name</th><th>Part #</th><th>Supplier</th><th>In Stock</th><th>Reorder</th><th>Cost</th><th>Total</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Part Name</th><th>Part #</th><th>Supplier</th><th>In Stock</th><th>Reorder</th><th>Status</th></tr></thead>
         <tbody id="parts-table-body"></tbody>
       </table>
     </div>
@@ -240,7 +239,7 @@
   <div id="parts-consumables-view" style="display:none;">
     <div class="table-wrap compact-mobile">
       <table>
-        <thead><tr><th>Item Name</th><th>Reference #</th><th>Supplier</th><th>In Stock</th><th>Reorder</th><th>Cost</th><th>Total</th><th>Status</th></tr></thead>
+        <thead><tr><th>Item Name</th><th>Reference #</th><th>Supplier</th><th>In Stock</th><th>Reorder</th><th>Status</th></tr></thead>
         <tbody id="consumables-table-body"></tbody>
       </table>
     </div>
@@ -415,7 +414,7 @@
       <div style="display:flex;gap:6px"><button class="btn btn-secondary btn-sm" onclick="exportEquipCSV()" style="color:#fff;border-color:rgba(255,255,255,0.5);background:rgba(0,0,0,0.5)">Export CSV</button><button class="btn btn-primary" onclick="openAddEquipment()">+ Add Equipment</button></div>
     </div>
     <div class="table-wrap"><table>
-      <thead><tr><th>Equipment</th><th>Status</th><th>Hours</th><th>Health</th><th>Assigned To</th><th>Last Service</th><th>Next Due</th><th></th></tr></thead>
+      <thead><tr><th>Equipment</th><th>Status</th><th>Hours</th><th>Assigned To</th><th>Last Service</th><th>Next Due</th></tr></thead>
       <tbody id="equip-table-body"></tbody>
     </table></div>
   </div>
@@ -463,10 +462,9 @@
           <th>Priority</th>
           <th>Assigned</th>
           <th>Due Date</th>
-          <th>Cost</th>
+          
           <th>Parts Used</th>
           <th>Status</th>
-          <th></th>
         </tr>
       </thead>
       <tbody id="tasks-table-body">
@@ -516,66 +514,6 @@
   </div>
 </div>
 
-
-  <!-- ANALYTICS -->
-<div class="panel" id="panel-analytics">
-
-<div class="section-header">
-  <span class="section-title">Fleet Intelligence</span>
-  <div style="display:flex; gap:6px">
-    <!-- These now match the 'Add Tool' and 'Work Order' buttons -->
-    <button class="btn btn-primary btn-sm" onclick="exportHealthCSV()">Export Health CSV</button>
-    <button class="btn btn-primary btn-sm" onclick="exportCSV()">Export All CSV</button>
-  </div>
-</div>
-  <!-- ROW 1: TOP METRICS -->
-  <div class="metrics">
-    <div class="metric-card"><div class="metric-label">YTD Spend</div><div class="metric-value" id="r-ytd">$0</div></div>
-    <div class="metric-card"><div class="metric-label">Avg WO Cost</div><div class="metric-value" id="r-avg">$0</div></div>
-    <div class="metric-card"><div class="metric-label">Uptime</div><div class="metric-value v-success" id="r-uptime">100%</div></div>
-    <div class="metric-card"><div class="metric-label">Inv. Value</div><div class="metric-value" id="r-inv">$0</div></div>
-    <div class="metric-card"><div class="metric-label">Parts Out</div><div class="metric-value" id="r-parts-used">0</div></div>
-    <div class="metric-card"><div class="metric-label">Fleet Health</div><div class="metric-value" id="r-health">—</div></div>
-    <div class="metric-card"><div class="metric-label">Total Downtime (30d)</div><div class="metric-value" id="r-downtime-hrs">0h</div></div>
-    <div class="metric-card"><div class="metric-label">Completion Rate</div><div class="metric-value" id="r-completion">0%</div></div>
-  </div>
-
-  <!-- ROW 2: SPENDING & TYPES -->
-  <div class="grid-2">
-    <div class="card">
-      <div class="card-header"><span class="card-title">Cost by Equipment</span></div>
-      <div id="cost-by-equip"></div>
-    </div>
-    <div class="card">
-      <div class="card-header"><span class="card-title">Work Order Types</span></div>
-      <div id="planned-vs-unplanned" style="min-height: 120px"></div>
-    </div>
-  </div>
-
-  <!-- ROW 3: DOWNTIME & REASONS -->
-  <div class="grid-2" style="margin-top:12px">
-    <div class="card">
-      <div class="card-header"><span class="card-title">Hours Lost per Machine</span></div>
-      <div id="downtime-chart" style="display:flex; align-items:flex-end; gap:8px; height:120px"></div>
-    </div>
-    <div class="card">
-      <div class="card-header"><span class="card-title">Downtime Reasons</span></div>
-      <div id="downtime-reasons"></div>
-    </div>
-  </div>
-
-  <!-- ROW 4: HEALTH & PREDICTION -->
-  <div class="grid-2" style="margin-top:12px">
-    <div class="card">
-      <div class="card-header"><span class="card-title">Individual Health</span></div>
-      <div id="health-scores" style="max-height: 200px; overflow-y: auto;"></div>
-    </div>
-    <div class="card" style="background: var(--accent-bg) !important; border: 1px solid var(--accent)">
-      <div class="card-header"><span class="card-title" style="color:var(--accent-text)">30-Day Service Forecast</span></div>
-      <div id="predictive-analytics-list"></div>
-    </div>
-  </div>
-</div>
 
  <!-- ADMIN PANEL -->
 <div class="panel" id="panel-admin">
@@ -795,7 +733,6 @@
       <div class="form-group">
           <label class="form-label" style="color: #666 !important;">Home Screen</label>
           <select class="form-select" id="p-start-page" style="color: black !important; border: 1px solid #ddd;">
-              <option value="analytics">Analytics</option>
               <option value="calendar">Calendar</option>
               
               <option value="checklists">Checklists</option>
@@ -1206,7 +1143,7 @@
       </div>
       <div class="form-group full" id="bug-title-wrap"><label class="form-label" id="bug-title-label">What were you trying to do? *</label><input class="form-input" id="bug-title" placeholder="e.g. Adding a new work order"/></div>
       <div class="form-group full"><label class="form-label" id="bug-desc-label">What happened? *</label><textarea class="form-textarea" id="bug-desc" placeholder="Describe what went wrong..." style="min-height:90px"></textarea></div>
-      <div class="form-group" id="bug-page-wrap"><label class="form-label">Which page?</label><select class="form-select" id="bug-page"><option>Dashboard</option><option>Equipment</option><option>Work Orders</option><option>Schedule</option><option>Parts</option><option>Suppliers</option><option>Documents</option><option>Analytics</option><option>Checklists</option><option>Admin</option><option>Other</option></select></div>
+      <div class="form-group" id="bug-page-wrap"><label class="form-label">Which page?</label><select class="form-select" id="bug-page"><option>Dashboard</option><option>Equipment</option><option>Work Orders</option><option>Schedule</option><option>Parts</option><option>Suppliers</option><option>Documents</option><option>Checklists</option><option>Admin</option><option>Other</option></select></div>
       <div class="form-group" id="bug-severity-wrap"><label class="form-label">Severity</label><select class="form-select" id="bug-severity"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="high">High</option></select></div>
       <div class="form-group full" id="bug-steps-wrap"><label class="form-label" id="bug-steps-label">Steps to reproduce (optional)</label><textarea class="form-textarea" id="bug-steps" style="min-height:60px" placeholder="1. Go to...&#10;2. Click..."></textarea></div>
     </div>
@@ -1242,50 +1179,6 @@
   </div>
 </div>
 
-<!--  HIDDEN INVOICE MODAL -->
-<div class="modal-backdrop" id="invoice-modal" style="display:none">
-  <div class="modal" style="max-width:540px">
-    <div class="modal-header">
-      <span class="modal-title">Add Invoice</span>
-      <!-- ADDED: The badge you were missing -->
-      <span id="invoice-extracted-badge" style="display:none; background:green; color:white; font-size:10px; padding:2px 6px; border-radius:4px; margin-left:10px">AI Extracted</span>
-      <button class="modal-close" onclick="closeModal('invoice-modal')">✕</button>
-    </div>
-    
-    <div id="invoice-photo-area" style="border:2px dashed var(--border2); border-radius:var(--radius); padding:20px; text-align:center; margin-bottom:16px; cursor:pointer; position:relative" onclick="document.getElementById('invoice-photo-input').click()">
-      
-      <!-- ADDED: The clear photo wrap you were missing -->
-      <div id="inv-clear-photo-wrap" style="display:none; position:absolute; top:5px; right:5px; background:rgba(0,0,0,0.5); color:white; padding:4px; border-radius:50%">✕</div>
-
-      <div id="invoice-photo-preview-area">
-        <div style="font-size:32px;margin-bottom:8px">📄</div>
-        <div style="font-size:13px;font-weight:500;color:var(--text)">Click to upload invoice photo</div>
-      </div>
-      <input type="file" id="invoice-photo-input" accept="image/*" style="display:none" onchange="handleInvoicePhoto(this)"/>
-    </div>
-
-    <div id="invoice-scanning" style="display:none; text-align:center; padding:16px; background:var(--accent-bg); border-radius:var(--radius); margin-bottom:16px">
-      <div style="font-size:13px;font-weight:500;color:var(--accent-text)">🔍 AI Scanning Invoice...</div>
-    </div>
-
-    <div class="form-grid">
-      <div class="form-group"><label class="form-label">Supplier</label><input class="form-input" id="inv-supplier"/></div>
-      
-      <!-- ADDED: inv-number and inv-date (otherwise your loop does nothing for these) -->
-      <div class="form-group"><label class="form-label">Invoice #</label><input class="form-input" id="inv-number"/></div>
-      <div class="form-group"><label class="form-label">Date</label><input class="form-input" id="inv-date" type="date"/></div>
-      
-      <div class="form-group"><label class="form-label">Total Amount ($)</label><input class="form-input" id="inv-amount" type="number" step="0.01"/></div>
-      <div class="form-group full"><label class="form-label">Notes</label><textarea class="form-textarea" id="inv-notes"></textarea></div>
-    </div>
-
-    <div class="form-row">
-      <button class="btn btn-secondary" onclick="closeModal('invoice-modal')">Cancel</button>
-      <button class="btn btn-primary" onclick="saveInvoice()">Save Invoice</button>
-    </div>
-  </div>
-</div>
-    
  <div class="modal-backdrop" id="calendar-entry-modal" style="display:none">
   <div class="modal" style="max-width:450px">
     <div class="modal-header">
@@ -1485,11 +1378,6 @@
         <input class="form-input" id="c-num" placeholder="Part #" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; color:black;">
       </div>
 
-      <div>
-        <label style="display:block; font-size:11px; color:#888; text-transform:uppercase; font-weight:700; margin-bottom:5px;">Unit Cost ($)</label>
-        <input class="form-input" id="c-cost" type="number" min="0" step="0.01" value="0.00" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; color:black;">
-      </div>
-
       <div style="grid-column: span 2;">
         <label style="display:block; font-size:11px; color:#888; text-transform:uppercase; font-weight:700; margin-bottom:5px;">Preferred Supplier</label>
         <select class="form-select" id="c-supplier-select" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; background:white; color:black;">
@@ -1539,10 +1427,6 @@
             <div>
                 <label style="display:block; font-size:11px; color:#888; text-transform:uppercase; font-weight:700; margin-bottom:5px;">Part Number</label>
                 <input class="form-input" id="p-num" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; color:black;">
-            </div>
-            <div>
-                <label style="display:block; font-size:11px; color:#888; text-transform:uppercase; font-weight:700; margin-bottom:5px;">Unit Cost ($)</label>
-                <input class="form-input" id="p-cost" type="number" step="0.01" value="0.00" style="width:100%; padding:10px; border:1px solid #ddd; border-radius:8px; color:black;">
             </div>
         </div>
 
@@ -1914,7 +1798,7 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="https://unpkg.com/html5-qrcode"></script>
 <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
-<script type="module" src="app.js?v=20261208-wo-modal-2"></script>
+<script type="module" src="app.js?v=20261211-clean1"></script>
 <script type="module" src="work-order-drafts.js?v=20261205-1"></script>
  
 </body>
