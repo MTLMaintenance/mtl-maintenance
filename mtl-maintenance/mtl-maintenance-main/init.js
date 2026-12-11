@@ -119,7 +119,6 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
   if (nav) {
       nav.innerHTML = ''; 
       const buttons = [
-        { id: 'analytics', label: 'Analytics' },
         { id: 'calendar', label: 'Calendar' },
         { id: 'chat', label: 'Chat' },
         { id: 'checklists', label: 'Checklists' },
@@ -136,7 +135,6 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
 
       buttons.forEach(btn => {
         if (btn.id === 'chat' && !window.__mtlChatAuthorized) return;
-        if (btn.id === 'analytics' && !check('canViewReports')) return;
         if (btn.id === 'suppliers' && !check('canManageSuppliers')) return;
 
         const b = document.createElement('button');
@@ -164,7 +162,6 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
       moreList.innerHTML = '';
       const promoted = ['dashboard', 'equipment', 'tasks', 'parts', 'calendar'];
       const moreButtons = [
-        { id: 'analytics', label: 'Analytics' },
         { id: 'chat', label: 'Chat' },
         { id: 'checklists', label: 'Checklists' },
         { id: 'documents', label: 'Docs' },
@@ -174,7 +171,6 @@ export async function enterApp(currentUser, state, canFunc, options = {}) {
 
       moreButtons.forEach(btn => {
           if (btn.id === 'chat' && !window.__mtlChatAuthorized) return;
-          if (btn.id === 'analytics' && !check('canViewReports')) return;
           if (btn.id === 'suppliers' && !check('canManageSuppliers')) return;
 
           const b = document.createElement('button');
