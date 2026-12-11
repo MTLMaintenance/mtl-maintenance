@@ -18,26 +18,26 @@ import { renderPerfectCard, renderWikiSection, openQuickRepairLog, toggleMachine
 import { openTroubleshootModal, selectTroubleshootSymptom } from './troubleshoot.js';
 import { handleLogoClick, openMobileSearch, } from './mobile.js';
 import { handlePhotoUpload, refreshPhotoGrid, viewPhoto, closePhotoViewer, initMarkup, clearMarkup, closeMarkupModal, saveMarkup } from './photos.js';
-import { startApp, loadState, teleportModals, enterApp } from './init.js?v=mtl-invite-2';
+import { startApp, loadState, teleportModals, enterApp } from './init.js?v=20261211-clean1';
 import { handleGlobalSearch, closeSearchResults, locateSearchResult } from './search.js';
 import { showPinLogin, selectUserForLogin, pressPin, verifyUserPin, updatePinDots, backToNames, can, togglePassVis, signOut,doLogin, doRegister,showPending, PERMISSIONS, PERM_LABELS } from './auth.js';
 import { updateLastSeen, updateAvatarPreview, fetchAllProfiles, openProfileModal   } from './profiles.js';
 import { runRecurrenceEngine, createBulkWO, toggleBulkWO, submitBulkWO } from './automation.js';
 import { buildEquipDetailHTML, buildTaskDetailHTML, renderObservationsList,renderEquipTimeline, renderMiniTimeline,renderFullHistoryList, openTaskDetail } from './details.js';
 import { quickLogHours, saveQuickLogHours } from './meter.js';
-import { scanInvoiceWithAI, submitBugReport, saveGeminiKey, suggestTools, checkAndSendOverdueEmails,updateReportType  } from './services.js';
+import { submitBugReport, saveGeminiKey, suggestTools, checkAndSendOverdueEmails,updateReportType  } from './services.js';
 import { uid, fmtDate, isOverdue, badge, showToast, equipName, supplierName, compressImage  } from './utils.js';
 import { supabase, persist, setSyncStatus, createSession, validateSession, destroySession,syncOfflineQueue,SUPABASE_URL, SUPABASE_KEY, } from './db.js';
 import { openModal, closeModal, showPanel, switchTab, refreshAllDropdowns, showMobileZerkCard, closeMobileZerkCard,switchDetailTab,populateSelects, switchAdminTab, adjustMobileLayout, initLazyImages,switchToolTab, switchWOTab, switchTaskTab, switchToolModalTab, switchPartsSubTab, fetchConsumables } from './ui.js';
-import {  healthColor, calcHealth, getLastService, updateEquipStatus, uploadZerkView, openEquipDetail, addObservation, toggleLockout, addQuickSpec, deleteQuickSpec, addCustomField, renderCustomFields, globalEditObs, saveObservationChange,saveEquipment, openEquipmentSettings, openAddEquipment, deleteEquipmentFromSettings, getNextDue, saveEditObservation, deleteEquip,acknowledgeObservation,openEquipQRModal,downloadEquipQR,printEquipQR,renameEquipment,editEquipStatusInline,} from './equipment.js';
+import {  getLastService, updateEquipStatus, uploadZerkView, openEquipDetail, addObservation, toggleLockout, addQuickSpec, deleteQuickSpec, addCustomField, renderCustomFields, globalEditObs, saveObservationChange,saveEquipment, openEquipmentSettings, openAddEquipment, deleteEquipmentFromSettings, getNextDue, saveEditObservation, deleteEquip,acknowledgeObservation,openEquipQRModal,downloadEquipQR,printEquipQR,renameEquipment,editEquipStatusInline,} from './equipment.js';
 import { openPermissionsCard, renderUserPermsList, isAdmin, promptResetPin, toggleRolePermission, approveUser, denyUser, deleteUser, logAuditAction,  autoCleanupAuditLogs, populateAdminUserSelect,renderUsersTable, renderPermissionsMatrix,clearAuditFilters,syncAdminRoleSelects, changeUserRole, resetUserPassword, unlockUser,saveUserPerms, resetUserPerms, openUserPermissions, renderAdminPanel, renderAuditLogs, updateSymptomReviewBadge, renderSymptomReview, approveCustomSymptom, mergeCustomSymptom  } from './admin.js?v=20261208-admin-4';
 import { deleteDoc, openDocDetail, saveDoc, openEditDocModal, handleDocUpload, renderDocsList, renderComponentDocPicker } from './docs.js';
 import { fetchTools, saveTool, deleteTool, addToolNote, deleteToolObservation, handleWishAction, editToolObservation, processReview, handleWishApproval, handleWishDenial, renderTools, renderWishlist, renderDeniedList,resetToolForm, editTool, renderToolObsList, saveWishRequest, renderToolDeniedHistory, receiveOrderedTool,deleteWishItem,openWishDetailCard,toggleToolStatus,renderToolWishlist, receiveTool, filterToolInventory, prepareNewWish, remindToolWish, reviewToolWish } from './tools.js?v=20261010-2';
-import { openAddPart, resetPartForm, editPart, savePart, deletePart, addPartToTask, removePartUsage, updateDashboardParts,addPartToWO,  editConsumable, saveConsumable,openSupplierDetail, deleteInvoice, openPartsCatalog,handleInvoiceDrop, viewInvoicePhoto, deleteConsumable  } from './inventory.js';
-import { renderTasksTable, saveTask, toggleChecklistItem, finalizeTask, openTaskSignoff, completeTaskAction, addTaskCheckItem, addTaskComment, deleteTaskComment, deleteChecklistItem,deleteTask,addPartToActiveTask,switchPartsTab,updateTotalCostDisplay,startJobWorkflow,resetTaskForm, toggleSymptomOther, resolveCustomSymptom, populateSymptomDropdown  } from './tasks.js?v=20261208-wo-modal-2';
-import { updateMetrics, renderEquipListDash, renderSchedDash, getAdaptivePrediction, renderRecentTasks,renderSchedule,renderDashboardObs,renderRecentObsDash,refreshDashboard } from './dashboard.js';
+import { openAddPart, resetPartForm, editPart, savePart, deletePart, addPartToTask, removePartUsage, updateDashboardParts,addPartToWO,  editConsumable, saveConsumable,openSupplierDetail, openPartsCatalog,deleteConsumable  } from './inventory.js';
+import { renderTasksTable, saveTask, toggleChecklistItem, finalizeTask, openTaskSignoff, completeTaskAction, addTaskCheckItem, addTaskComment, deleteTaskComment, deleteChecklistItem,deleteTask,addPartToActiveTask,switchPartsTab,startJobWorkflow,resetTaskForm, toggleSymptomOther, resolveCustomSymptom, populateSymptomDropdown  } from './tasks.js?v=20261211-clean1';
+import { updateMetrics, renderEquipListDash, renderSchedDash, renderRecentTasks,renderSchedule,renderDashboardObs,renderRecentObsDash,refreshDashboard } from './dashboard.js';
 import { renderCalendar, triggerAddEntryFromCal, deleteSched, calDayClick, switchCalendarView, setCalEntryType, toggleRecurFields, saveCalendarEntry } from './calendar.js'
-import { exportEquipmentCSV, exportFullDatabase, exportHealthCSV, printQRCode, printMachineHistory } from './reports.js';
+import { exportEquipmentCSV, exportFullDatabase, printQRCode, printMachineHistory } from './reports.js';
 import { applyUserPreferences, saveUserProfile, toggleDarkMode } from './settings.js';
 import { saveTpl, deleteTpl,editTemplate } from './checklists.js';
 import { renderZerkTab, handleZerkMapClick, deleteZerk, renameZerkView, addZerkViewWithTitle, editZerkNote, deleteZerkView,showZerkInfo,renderZerkDots,highlightZerk,setZerkMode,renderZerkOS, startZerkCalloutDrag, handleZerkCalloutClick, resetZerkCallout } from './zerk.js';
@@ -45,7 +45,6 @@ import { renderEquipmentTable, renderPartsTable, renderQuickSpecs,renderConsumab
 import { saveSupplier, deleteSupplier, pullEquipSuppliers, renderSuppliersTable } from './suppliers.js';
 import { startQRScanner, stopQRScanner } from './scanner.js';
 import { formatDuration, getEquipDowntime, logStatusChange } from './downtime.js';
-import { renderCostChart, renderHealthScores, renderPlannedVsUnplanned, renderTaskBreakdown, renderDowntimeStats, renderTopPartsUsed,renderCostByEquip, refreshAnalytics } from './analytics.js';
 import { openEquipDetail as openLegacy } from './equipment.js';
 window.openEquipDetail = (id) => {
     window._currentDetailEquipId = id;
@@ -160,10 +159,6 @@ window.openQuickRepairLog = openQuickRepairLog;
 window.toggleMachineManagerActions = toggleMachineManagerActions;
 window.saveEditObservation = saveEditObservation;
 window.saveCalendarEntry = saveCalendarEntry;
-window.renderCostByEquip = () => renderCostByEquip(state);
-window.refreshAnalytics = () => refreshAnalytics(state);
-window.viewInvoicePhoto = viewInvoicePhoto;
-window.handleInvoiceDrop = handleInvoiceDrop;
 window.updateReportType = updateReportType;
 window.submitBugReport = submitBugReport;
 window.editTemplate = editTemplate;
@@ -184,7 +179,6 @@ window.renderDashboardObs = renderDashboardObs;
 window.renderSchedule = renderSchedule;
 window.openUserPermissions = openUserPermissions;
 window.openMobileSearch = openMobileSearch;
-window. updateTotalCostDisplay = updateTotalCostDisplay;
 window. receiveTool = receiveTool; 
 window.renderToolWishlist = renderToolWishlist;
 window.filterToolInventory = filterToolInventory;
@@ -281,7 +275,7 @@ function _mtlHtml(value) {
 function mtlExportCSV() {
     try {
         const tasks = Array.isArray(state.tasks) ? state.tasks : [];
-        const rows = [['Work Order','Equipment','Assigned','Priority','Due','Cost','Status','Meter','Notes']];
+        const rows = [['Work Order','Equipment','Assigned','Priority','Due','Status','Meter','Notes']];
 
         for (const t of tasks) {
             const equipId = t.equip_id ?? t.equipId;
@@ -292,7 +286,6 @@ function mtlExportCSV() {
                 t.assign || t.assigned_to || '',
                 t.priority || '',
                 t.due || '',
-                t.cost ?? '',
                 t.status || '',
                 t.meter ?? '',
                 t.notes || ''
@@ -329,10 +322,9 @@ function mtlExportPDF() {
                 <tr>
                     <td>${_mtlHtml(t.name || '—')}</td>
                     <td>${_mtlHtml(fmtDate(t.due))}</td>
-                    <td>$${Number(t.cost || 0).toLocaleString()}</td>
                     <td>${_mtlHtml(t.status || '—')}</td>
                 </tr>`).join('')
-            : '<tr><td colspan="4" style="text-align:center;color:#777;padding:18px">No work orders found.</td></tr>';
+            : '<tr><td colspan="3" style="text-align:center;color:#777;padding:18px">No work orders found.</td></tr>';
 
         // Print from a temporary same-page iframe instead of opening a popup.
         // This is much more reliable on Chrome/Edge and avoids popup blockers.
@@ -362,7 +354,7 @@ function mtlExportPDF() {
             <h1>MTL Maintenance Report</h1>
             <div class="meta">Generated ${_mtlHtml(generated)} · ${_mtlHtml(userName)}</div>
             <h2>Work Orders</h2>
-            <table><thead><tr><th>Name</th><th>Due</th><th>Cost</th><th>Status</th></tr></thead><tbody>${taskRows}</tbody></table>
+            <table><thead><tr><th>Name</th><th>Due</th><th>Status</th></tr></thead><tbody>${taskRows}</tbody></table>
             </body></html>`);
         doc.close();
 
@@ -420,10 +412,8 @@ window.handleZerkCalloutClick = handleZerkCalloutClick;
 window.resetZerkCallout = resetZerkCallout;
 window.renderFullHistoryList = (id) => renderFullHistoryList(id, state);
 window.renderQuickSpecs = (id) => renderQuickSpecs(id);
-window.healthColor = healthColor;
 window.getNextDue = (id) => getNextDue(id, state.tasks);
 window.getLastService = getLastService
-window.calcHealth = calcHealth;
 window.renderConsumablesTable = renderConsumablesTable;
 window.renderPartsTable = renderPartsTable;
 window.woPartsAdded = woPartsAdded;
@@ -468,7 +458,6 @@ window.togglePermission = toggleRolePermission;
 window.promptResetPin = promptResetPin;
 window.renderUserPermsList = renderUserPermsList;
 window.openSupplierDetail = (id) => openSupplierDetail(id, state);
-window.deleteInvoice = deleteInvoice;
 window.equipName = (id) => equipName(id, state);
 window.supplierName = (id) => supplierName(id, state);
 window.switchDetailTab = switchDetailTab;
@@ -504,7 +493,6 @@ window.quickLogHours = (id) => quickLogHours(id, state);
 window.saveQuickLogHours = () => saveQuickLogHours(state, window.currentUser);
 window.addObservation = (id) => addObservation(id, state, window.currentUser);
 window.runRecurrenceEngine = runRecurrenceEngine;
-window.exportHealthCSV = () => exportHealthCSV(state, calcHealth);
 window.createBulkWO = (...args) => createBulkWO(...args, state);
 window.toggleBulkWO = toggleBulkWO;
 window.submitBulkWO = submitBulkWO;
@@ -516,8 +504,6 @@ window.startApp = startApp;
 window.syncOfflineQueue = syncOfflineQueue;
 window.clearAuditFilters = clearAuditFilters;
 window.renderAuditLogs = renderAuditLogs;
-window.renderDowntimeStats = () => renderDowntimeStats(state);
-window.renderTopPartsUsed = () => renderTopPartsUsed(state);
 window.saveGeminiKey = () => saveGeminiKey(window.currentUser);
 window.suggestTools = () => suggestTools(document.getElementById('t-name').value, document.getElementById('t-equip').value, state, equipName);
 window.syncAdminRoleSelects = () => syncAdminRoleSelects(state);
@@ -765,41 +751,6 @@ function showErr(msg) { const e=document.getElementById('auth-err'); e.textConte
 const TODAY=new Date(); TODAY.setHours(0,0,0,0);
 
 
-async function fillAdaptiveCalendarMarkers(year, month) {
-    for (let e of state.equipment) {
-        try {
-            // We only look for predictions if the machine has a rule
-            const hasRule = state.recurrenceRules.some(r => r.equip_id === e.id && r.type === 'hours');
-            if (!hasRule) continue;
-
-            const pred = await getAdaptivePrediction(e.id);
-            if (pred && pred.status === 'ACTIVE') {
-                const predDateStr = pred.predictedDate.toISOString().split('T')[0];
-                const container = document.getElementById(`forecast-box-${predDateStr}`);
-                if (container) {
-                    container.innerHTML += `<div class="cal-event" style="background:#FAEEDA; color:#854F0B; border:1px dashed #BA7517; font-size:9px; padding:2px">📈 Forecast: ${e.name}</div>`;
-                }
-            }
-        } catch (err) {
-            console.warn("Forecast skipped for:", e.name);
-        }
-    }
-}
-// Background function to add orange boxes
-async function fillAdaptiveForecasts() {
-    for (let e of state.equipment) {
-        const pred = await getAdaptivePrediction(e.id);
-        if (pred && pred.status === 'ACTIVE') {
-            const dateStr = pred.predictedDate.toISOString().split('T')[0];
-            const target = document.getElementById(`forecast-container-${dateStr}`);
-            if (target) {
-                target.innerHTML += `<div class="cal-event" style="background:#FAEEDA; color:#854F0B; border:1px dashed #BA7517; font-size:9px">📈 Forecast: ${e.name}</div>`;
-            }
-        }
-    }
-}
-
-
 function toggleRecurType(){
   const t=document.getElementById('r-type').value;
   document.getElementById('r-interval-group').style.display=t==='calendar'?'block':'none';
@@ -982,7 +933,6 @@ async function autoCreateCriticalWO(obs, equipId) {
     status: 'Open',
     due: due.toISOString().split('T')[0],
     assign: '',
-    cost: 0,
     notes: 'Auto-created from critical obs by '+obs.author+': '+obs.body.slice(0,100),
     obs_id: obs.id,
     checklist: '',
